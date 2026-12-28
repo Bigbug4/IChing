@@ -1,0 +1,47 @@
+{
+  "id": "zhuxi",
+  "name": "朱熹《易学启蒙》变占条例",
+  "version": "1.0.0",
+  "citation": "《御纂周易折中》卷二十·易学启蒙下·考变占第四（https://www.taijizhidian.com/1344.html）",
+  "rules": {
+    "0": {
+      "select": [{"hex": "primary", "part": "judgment"}],
+      "primary": "all",
+      "text": "六爻皆不变，占本卦卦辞（彖辞），以内卦为贞、外卦为悔"
+    },
+    "1": {
+      "select": [{"hex": "primary", "part": "line", "which": "moving"}],
+      "primary": "all",
+      "text": "一爻变，以本卦变爻辞占"
+    },
+    "2": {
+      "select": [{"hex": "primary", "part": "line", "which": "moving"}],
+      "primary": "highest",
+      "text": "二爻变，以本卦二变爻辞占，仍以上爻为主"
+    },
+    "3": {
+      "select": [{"hex": "primary", "part": "judgment"}, {"hex": "changed", "part": "judgment"}],
+      "primary": [0],
+      "text": "三爻变，占本卦及之卦之彖辞，而以本卦为贞、之卦为悔"
+    },
+    "4": {
+      "select": [{"hex": "changed", "part": "line", "which": "still"}],
+      "primary": "lowest",
+      "text": "四爻变，以之卦二不变爻占，仍以下爻为主"
+    },
+    "5": {
+      "select": [{"hex": "changed", "part": "line", "which": "still"}],
+      "primary": "all",
+      "text": "五爻变，以之卦不变爻占"
+    },
+    "6": {
+      "select": [{"hex": "changed", "part": "judgment"}],
+      "primary": "all",
+      "special": {
+        "乾": {"hex": "primary", "part": "use"},
+        "坤": {"hex": "primary", "part": "use"}
+      },
+      "text": "六爻变，占之卦彖辞；乾、坤占二用（用九、用六）"
+    }
+  }
+}

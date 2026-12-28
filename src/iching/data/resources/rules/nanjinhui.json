@@ -1,0 +1,49 @@
+{
+  "id": "nanjinhui",
+  "name": "南怀瑾《易经杂说》所述断法（备选）",
+  "version": "1.0.0",
+  "citation": "《易经杂说》所述，参见 https://baike.baidu.com/view/3017833.html 与 https://www.taijizhidian.com/zzsb/71406.html",
+  "rules": {
+    "0": {
+      "select": [{"hex": "primary", "part": "judgment"}],
+      "primary": "all",
+      "text": "六爻安定，以本卦卦辞断之"
+    },
+    "1": {
+      "select": [{"hex": "primary", "part": "line", "which": "moving"}],
+      "primary": "all",
+      "text": "一爻动，以动爻之爻辞断之"
+    },
+    "2": {
+      "select": [{"hex": "primary", "part": "line", "which": "moving", "value": 6}],
+      "fallback_select": [{"hex": "primary", "part": "line", "which": "moving"}],
+      "fallback_note": "两动爻无老阴（同为阳爻）或同为阴爻时，取上动之爻",
+      "primary": "highest",
+      "text": "两爻动者，取阴爻（老阴）之爻辞以为断；若两爻同阴或同阳，则取上动之爻断之"
+    },
+    "3": {
+      "select": [{"hex": "primary", "part": "line", "which": "moving"}],
+      "primary": "middle",
+      "text": "三爻动者，以所动三爻的中间一爻之爻辞为断"
+    },
+    "4": {
+      "select": [{"hex": "primary", "part": "line", "which": "still"}],
+      "primary": "lowest",
+      "text": "四爻动者，以下静之爻辞断之"
+    },
+    "5": {
+      "select": [{"hex": "primary", "part": "line", "which": "still"}],
+      "primary": "all",
+      "text": "五爻动者，取静爻的爻辞断之"
+    },
+    "6": {
+      "select": [{"hex": "changed", "part": "judgment"}],
+      "primary": "all",
+      "special": {
+        "乾": {"hex": "primary", "part": "use"},
+        "坤": {"hex": "primary", "part": "use"}
+      },
+      "text": "六爻皆动，乾、坤以「用」辞断，其余各卦以变卦之彖辞断之"
+    }
+  }
+}

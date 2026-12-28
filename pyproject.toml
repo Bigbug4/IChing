@@ -1,0 +1,16 @@
+[project]
+name = "iching-desktop"
+version = "0.3.0"
+description = "Windows 桌面易经占卜软件（离线优先，核心引擎与 GUI 解耦）"
+requires-python = ">=3.10"
+dependencies = ["PySide6>=6.6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-qt>=4.2"]
+build = ["pyinstaller>=6.3"]
+# 在线增强（阶段 7）使用 stdlib urllib.request + ctypes Win32 凭据 API，无额外运行时依赖
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-q"
