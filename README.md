@@ -80,6 +80,7 @@ python -X utf8 packaging/build.py
 - 版本标签遵循语义化版本：`v0.3.0`、`v0.4.0`……；每个版本对应一次 `main` 分支提交与一个 Release。
 - 发布前检查：`QT_QPA_PLATFORM=offscreen python -m pytest -q`（含产物 e2e）、`python -X utf8 packaging/build.py`（内含 `--self-test`），并确认 `dist/IChing/IChing.exe` 的版本信息。
 - 迭代流程：`git checkout main` → 修改与测试 → 提交 → `git tag -a vX.Y.Z -m "..."` → `git push origin main --tags` → 在 GitHub 创建 Release 并上传 `IChing-vX.Y.Z-win64.zip`。
+- **协作规范（人工确认门禁）**：`git push` 到远程、创建/更新 GitHub Release 与 tag、执行 `packaging/build.py` 重新打包 `dist/`，这三类动作**必须事先获得人工明确确认**；未确认时只做本地修改、本地测试与本地提交，不推送、不打包、不发版。
 - 历史 dist 备份的产物与其 exe 版本信息见各 Release 说明。
 
 ## 隐私与许可
