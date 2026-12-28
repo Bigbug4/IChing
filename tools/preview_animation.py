@@ -50,6 +50,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, ms in frames.items():
         dialog._clock = _Clock(ms)
+        if name == "11_animation_finish.png":
+            dialog._tick()
         dialog.repaint()
         path = OUT / name
         dialog.grab().save(str(path))

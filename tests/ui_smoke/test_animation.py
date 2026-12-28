@@ -16,7 +16,9 @@ from iching.services.history import HistoryRepository
 from iching.services.learning import LearningService, LearningStore
 from iching.services.settings import SettingsService
 from iching.ui.main_window import MainWindow
-from iching.ui.widgets.casting_animation import INTRO_MS, TOSS_MS, CastingAnimationDialog, _coin_faces
+from iching.ui.widgets.casting_animation import (
+    FINISH_MS, INTRO_MS, TOSS_MS, CastingAnimationDialog, _coin_faces,
+)
 
 pytestmark = pytest.mark.usefixtures("qapp")
 
@@ -62,14 +64,38 @@ def test_animation_dialog_preserves_reading_and_can_skip(qtbot) -> None:
     reading = AppService().cast(CastRequest(question="动画自检", seed_text="20261225"))
     dialog = CastingAnimationDialog(reading)
     qtbot.addWidget(dialog)
-    assert dialog.total_duration_ms > 5000
+    assert dialog.total_duration_ms == INTRO_MS + 6 * TOSS_MS + FINISH_MS
+    assert dialog.total_duration_ms > 9000
     dialog.show()
+    dialog._timer.stop()
     dialog._clock = _FixedClock(INTRO_MS + TOSS_MS * 3)
     assert dialog.current_line == 4
     dialog.repaint()
     dialog.skip()
     assert dialog.result() == CastingAnimationDialog.DialogCode.Accepted
     assert dialog.reading is reading
+
+
+def test_animation_holds_final_frame_until_user_confirms(qtbot) -> None:
+    """终帧不自动跳走，用户可按 Enter / 点击按钮进入结果页。"""
+    from PySide6.QtGui import QKeyEvent
+
+    reading = AppService().cast(CastRequest(seed_text="42"))
+    dialog = CastingAnimationDialog(reading)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._timer.stop()
+    dialog._clock = _FixedClock(dialog.total_duration_ms + 1500)
+    dialog._tick()
+    dialog.repaint()
+    assert dialog.result() != CastingAnimationDialog.DialogCode.Accepted
+    assert dialog.view_button.isVisible()
+    assert dialog.skip_button.isHidden()
+    assert dialog._timer.interval() == 80
+    event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier)
+    dialog.keyPressEvent(event)
+    assert dialog.result() == CastingAnimationDialog.DialogCode.Accepted
+    assert dialog.reading.casting.lines == reading.casting.lines
 
 
 def test_cast_page_plays_animation_and_shows_identical_result(window, service, monkeypatch) -> None:

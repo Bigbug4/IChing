@@ -28,10 +28,13 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QVBoxLayout, QW
 from ...core.models import LineValue, Reading
 from ..theme import APP_FONT_FAMILY
 
-INTRO_MS = 420
-TOSS_MS = 820
-SPIN_RATIO = 0.58
-FINISH_MS = 1000
+# 节奏放慢：每爻 1.45s（翻转约 0.67s + 落定展示约 0.78s），
+# 总时长约 11s；终帧不自动跳走，由用户确认后进入结果页。
+INTRO_MS = 780
+TOSS_MS = 1450
+SPIN_RATIO = 0.54
+FINISH_MS = 1500
+HOLD_TICK_MS = 80
 
 DARK_TOP = QColor("#0D1E22")
 DARK_BOTTOM = QColor("#071317")
@@ -94,8 +97,10 @@ class CastingAnimationDialog(QDialog):
             "border: 1px solid #8E784D; border-radius: 6px; padding: 7px 16px; }"
             "QPushButton:hover { background: rgba(228,194,123,50); }"
         )
+        self.skip_button.setToolTip("按 Esc / 空格立即跳过动画并进入结果页")
         self.skip_button.clicked.connect(self.skip)
-        self.view_button = QPushButton("查看解卦", self)
+        self.view_button = QPushButton("查看解卦 (Enter)", self)
+        self.view_button.setToolTip("可细看卦象，点击或按 Enter 进入解卦结果")
         self.view_button.setObjectName("animationViewButton")
         self.view_button.setStyleSheet(
             "QPushButton { background: #B23A2B; color: #FFFDF8; "
@@ -138,19 +143,16 @@ class CastingAnimationDialog(QDialog):
     # ---- 时间线 ----
 
     def _tick(self) -> None:
+        """六爻成象后停留在终帧，等待用户主动确认；仅降低重绘频率保持动爻呼吸光效。"""
         elapsed = self._clock.elapsed()
-        if elapsed >= self.total_duration_ms:
-            self._timer.stop()
+        if elapsed >= INTRO_MS + 6 * TOSS_MS:
             if not self._finished_emitted:
                 self._finished_emitted = True
-                self.view_button.show()
-                self.skip_button.hide()
-                self.update()
-                self.accept()
+                self._timer.setInterval(HOLD_TICK_MS)
+                self.view_button.setVisible(True)
+                self.skip_button.setVisible(False)
+            self.update()
             return
-        if elapsed >= INTRO_MS + 6 * TOSS_MS:
-            self.view_button.setVisible(True)
-            self.skip_button.setVisible(False)
         self.update()
 
     def _font(self, size: int, bold: bool = False) -> QFont:
@@ -222,7 +224,7 @@ class CastingAnimationDialog(QDialog):
         if elapsed < INTRO_MS:
             hint = "静心默念所问之事…"
         elif elapsed >= INTRO_MS + 6 * TOSS_MS:
-            hint = "六爻既成，卦象已定"
+            hint = "六爻既成 · 可细观卦象"
         else:
             idx = min(5, (elapsed - INTRO_MS) // TOSS_MS)
             hint = f"第 {LINE_NAMES[idx]} 成象 · {'三钱落定' if self.coins_mode else '阴阳偶得'}"
@@ -414,16 +416,20 @@ class CastingAnimationDialog(QDialog):
             p = self.reading.primary
             painter.setFont(self._font(18, True))
             painter.setPen(QColor(228, 194, 123, round(255 * alpha)))
-            painter.drawText(QRectF(0, 535, w, 30), Qt.AlignmentFlag.AlignCenter,
+            painter.drawText(QRectF(0, 520, w, 30), Qt.AlignmentFlag.AlignCenter,
                              f"第{p.number}卦  {p.name}")
             changed = self.reading.changed
             painter.setFont(self._font(12))
             painter.setPen(QColor(246, 242, 233, round(180 * alpha)))
-            painter.drawText(QRectF(0, 566, w, 22), Qt.AlignmentFlag.AlignCenter,
+            painter.drawText(QRectF(0, 550, w, 22), Qt.AlignmentFlag.AlignCenter,
                              f"之卦：{changed.name if changed else '无（静卦）'}")
 
     def _draw_footer(self, painter: QPainter, w: int, h: int, elapsed: int) -> None:
-        del elapsed
+        if elapsed >= INTRO_MS + 6 * TOSS_MS:
+            painter.setPen(QColor(228, 194, 123, 200))
+            painter.setFont(self._font(11))
+            painter.drawText(QRectF(0, h - 76, w, 20), Qt.AlignmentFlag.AlignCenter,
+                             "可细看卦象，按 Enter 或点击「查看解卦」进入结果")
         painter.setPen(QColor(246, 242, 233, 120))
         painter.setFont(self._font(11))
         painter.drawText(QRectF(0, h - 54, w, 20), Qt.AlignmentFlag.AlignCenter,

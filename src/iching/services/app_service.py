@@ -15,7 +15,7 @@ from ..core.models import Reading
 from ..core.reading import ReadingBuilder
 from ..data.loader import ContentBundle, load_bundle
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.3.1"
 
 DISCLAIMER_TEXT = (
     "本软件是《易经》文化学习与自我反思工具，占卜结果属娱乐与文化参考，"
