@@ -34,10 +34,14 @@
 ```powershell
 & "D:\temp\IChing\android\gradlew.bat" -p "D:\temp\IChing\android" :app:testDebugUnitTest :app:assembleDebug
 # 产物：android/app/build/outputs/apk/debug/app-debug.apk
+
+# 签名 Release（仅 arm64-v8a；签名信息在仓库外 D:\Android\keystore\keystore.properties）
+& "D:\temp\IChing\android\gradlew.bat" -p "D:\temp\IChing\android" :app:assembleRelease "-Piching.abiFilters=arm64-v8a"
+# 产物：android/app/build/outputs/apk/release/app-release.apk（已复制到 dist-android/IChing-v0.4.0-android-arm64.apk，不入库）
 python -m pytest -q   # 142 项，含移动桥接单测
 ```
 
-- 详细阶段状态、桥接契约与模拟器实测记录见 `docs/安卓移植实施计划.md`；Release 签名打包与真机验证需人工确认后执行。
+- 详细阶段状态、桥接契约与模拟器实测记录见 `docs/安卓移植实施计划.md`；v0.4.0 发布说明与校验信息见 `docs/安卓版发布说明-v0.4.0.md`。Release 签名 APK 已本地生成，真机验证通过并获人工确认后才推送分支/创建 tag 与 Release。
 - 隐私：默认完全离线；仅当用户在设置中显式配置端点/模型/密钥并开启在线增强后才会联网，密钥以 Android Keystore AES/GCM 加密保存（配置仅存 `key_ref`）。
 
 ## 内容与规则来源

@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -14,6 +15,22 @@ val localProps = Properties().apply {
 }
 val buildPythonExe: String = localProps.getProperty("python.build")?.takeIf { it.isNotBlank() } ?: "python"
 
+// Release 签名信息放在仓库外（D:\Android\keystore\keystore.properties），不入库
+val keystorePropsFile: File? = localProps.getProperty("keystore.properties")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { File(it) }
+    ?.takeIf { it.exists() }
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile != null) keystorePropsFile.inputStream().use { load(it) }
+}
+
+// ABI 可在命令行覆盖：-Piching.abiFilters=arm64-v8a（Release 发布包仅保留真机 ABI）
+val abiFiltersList: List<String> = (
+    providers.gradleProperty("iching.abiFilters").orNull
+        ?: localProps.getProperty("abiFilters")
+        ?: "arm64-v8a,x86_64"
+    ).split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
 android {
     namespace = "com.bigbug4.iching"
     compileSdk = 36
@@ -26,13 +43,27 @@ android {
         versionName = "0.4.0"
 
         ndk {
-            // 真机 ARM64 + 模拟器 x86_64；Chaquopy 会为每个 ABI 打入 CPython
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // 真机 ARM64 + 模拟器 x86_64；Release 可用 -Piching.abiFilters=arm64-v8a 仅保留真机 ABI
+            abiFilters += abiFiltersList
+        }
+    }
+
+    signingConfigs {
+        if (keystorePropsFile != null) {
+            create("release") {
+                storeFile = File(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
         }
     }
 
     buildTypes {
         release {
+            if (keystorePropsFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

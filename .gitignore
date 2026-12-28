@@ -42,6 +42,7 @@ android/*.iml
 *.jks
 *.keystore
 keystore.properties
+dist-android/
 
 # 操作系统临时文件
 Thumbs.db
