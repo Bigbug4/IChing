@@ -22,6 +22,24 @@
   - 练习与进度：7 类共 834 道客观题由内容包确定性派生、答案由引擎计算并断言，支持错题回顾与学习统计。
 - **首启免责**：首次运行必须确认免责声明后方可使用；学习模块另标注「文化学习参考 · 非占卜结论」。
 
+## Android 版（分支 `feature/android-port`，v0.4.0 开发中）
+
+方案 B：Chaquopy 嵌入 CPython 3.13 + Kotlin / Jetpack Compose 原生 UI，直接复用 `src/iching` 的核心、内容包与学习/历史服务，不复制业务规则。仅面向 Android 9+（API 28+），仅分发 APK。
+
+- 已实现：首启免责、起卦（三钱法/简易随机、seed 复现）、起卦动画（终帧停留、可跳过）、结果页、历史/收藏/设置、导出 MD/HTML/JSON（SAF）、易经学习（基础入门、64 卦阅读器与书签笔记、关系图谱、练习与错题回顾）、Android Keystore 密钥保管与可选在线增强（默认关闭，失败降级）。
+- 工程目录：`android/`（Gradle 工程，`applicationId = com.bigbug4.iching`）；桥接模块 `src/iching/mobile/bridge.py`（统一 JSON 入口 `handle(method, payload_json)`，`BRIDGE_VERSION = 0.3.0`）。
+- 工具链：JDK 21、Gradle 8.13、AGP 8.13.2、Kotlin 2.2.21、Chaquopy 17.2.0、compileSdk/targetSdk 36，均位于 `D:\Android`；构建机 Python 3.13 路径由 `android/local.properties` 的 `python.build` 指定（该文件不入库）。
+- 构建与测试（Windows）：
+
+```powershell
+& "D:\temp\IChing\android\gradlew.bat" -p "D:\temp\IChing\android" :app:testDebugUnitTest :app:assembleDebug
+# 产物：android/app/build/outputs/apk/debug/app-debug.apk
+python -m pytest -q   # 142 项，含移动桥接单测
+```
+
+- 详细阶段状态、桥接契约与模拟器实测记录见 `docs/安卓移植实施计划.md`；Release 签名打包与真机验证需人工确认后执行。
+- 隐私：默认完全离线；仅当用户在设置中显式配置端点/模型/密钥并开启在线增强后才会联网，密钥以 Android Keystore AES/GCM 加密保存（配置仅存 `key_ref`）。
+
 ## 内容与规则来源
 
 - 主数据源：《完整原文及白话解释.md》（64/64 卦完整，含用九用六与白话）；交叉校验 `IChing.json`（原缺第 19 卦「地泽临」及用九用六）；通俗关键词/核心启示来自《六十四卦.md》。
@@ -36,9 +54,11 @@ src/iching/
   core/       纯 Python 领域模型、起卦、卦象变换、声明式规则引擎、模板与结果编排
   data/       只读内容包（64 卦 JSON、规则档案、模板 JSON）与 fail-fast 加载校验
   services/   应用服务、快照、SQLite 历史、学习库与题库、导出、配置、在线增强与凭据存储
+  mobile/     Android 桥接层（JSON in/out，无 Qt/网络导入），供 Chaquopy 调用
   ui/         PySide6 主窗口、自绘导航、起卦/结果/历史/收藏/设置/易经学习页、起卦动画；
               resources/iching.ico（原创多尺寸应用图标）
   selftest.py 无界面自检（--self-test）
+android/     Android 工程（Kotlin + Compose + Chaquopy，复用 ../../src/iching）
 packaging/   iching.spec、entry.py、version_info.txt、build.py
 tools/       build_content.py（内容包构建）、make_icon.py（原创 ICO 生成）、preview_animation.py（动画预览）
 tests/       unit / integration / ui_smoke / e2e

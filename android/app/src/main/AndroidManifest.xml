@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 默认完全离线：不声明 INTERNET；在线增强在阶段 M2 评估后再按需声明 -->
+    <!-- 默认完全离线：仅在线增强显式开启后才联网（端点/密钥由用户自行配置，密钥加密存 Keystore） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.chaquo.python")
 }
+
+// 构建机 Python 3.13 路径优先从 local.properties 的 python.build 读取（不提交），否则回退 PATH 中的 python
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val buildPythonExe: String = localProps.getProperty("python.build")?.takeIf { it.isNotBlank() } ?: "python"
 
 android {
     namespace = "com.bigbug4.iching"
@@ -58,8 +67,8 @@ android {
 chaquopy {
     defaultConfig {
         version = "3.13"
-        // Gradle 进程 PATH 中的 Python 3.13（仅构建期使用，不进入 APK）
-        buildPython("python")
+        // 构建期使用本机 Python 3.13（用于预编译 .pyc；不进入 APK）
+        buildPython(buildPythonExe)
     }
     sourceSets {
         getByName("main") {
@@ -94,6 +103,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }

@@ -26,10 +26,18 @@ from ..services.app_service import (
 )
 from ..services.export import render_html, render_json, render_markdown, sanitize_filename
 from ..services.history import HistoryRepository
+from ..services.learning import (
+    BASIC_SECTIONS,
+    LEARNING_DISCLAIMER,
+    LearningService,
+    LearningStore,
+    LearningStoreError,
+)
+from ..services.quiz_generator import QUESTION_KINDS, Question
 from ..services.settings import SettingsService
 from ..services.snapshot import reading_to_snapshot, snapshot_to_reading
 
-BRIDGE_VERSION = "0.2.0"
+BRIDGE_VERSION = "0.3.0"
 
 _METHODS: dict[str, Callable[[dict[str, Any]], Any]] = {}
 
@@ -50,6 +58,8 @@ class _Context:
         self.service: AppService | None = None
         self.history: HistoryRepository | None = None
         self.settings: SettingsService | None = None
+        self.learning: LearningService | None = None
+        self.questions: tuple[Question, ...] | None = None
         self.data_dir: Path | None = None
         self.config_dir: Path | None = None
 
@@ -57,6 +67,11 @@ class _Context:
         if self.service is None or self.history is None or self.settings is None:
             raise BridgeError("not_initialized", "桥接尚未初始化，请先调用 bootstrap")
         return self.service, self.history, self.settings
+
+    def require_learning(self) -> LearningService:
+        if self.learning is None:
+            raise BridgeError("not_initialized", "桥接尚未初始化，请先调用 bootstrap")
+        return self.learning
 
 
 _ctx = _Context()
@@ -149,10 +164,18 @@ def _bootstrap(payload: dict[str, Any]) -> dict[str, Any]:
     service = AppService()
     history = HistoryRepository(db_path=data_dir / "iching.db")
     settings = SettingsService(path=config_dir / "config.ini")
+    # 学习库与占卜历史库物理分离，绝不写入 history 表
+    learning = LearningService(
+        service.bundle.catalog,
+        store=LearningStore(db_path=data_dir / "learning.db"),
+        content_version=service.content_version,
+    )
 
     _ctx.service = service
     _ctx.history = history
     _ctx.settings = settings
+    _ctx.learning = learning
+    _ctx.questions = None
     _ctx.data_dir = data_dir
     _ctx.config_dir = config_dir
 
@@ -292,6 +315,13 @@ def _history_delete(payload: dict[str, Any]) -> dict[str, Any]:
     return {"deleted": history.delete(record_id)}
 
 
+@_method("history_clear")
+def _history_clear(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    _, history, _ = _ctx.require()
+    return {"deleted": history.clear_all()}
+
+
 # --------------------------------------------------------------------------- #
 # 设置与免责
 # --------------------------------------------------------------------------- #
@@ -368,3 +398,388 @@ def _smoke_test(payload: dict[str, Any]) -> dict[str, Any]:
     if not ok:
         raise BridgeError("smoke_failed", f"核心自检未通过: {checks}")
     return {"passed": True, "checks": checks}
+
+
+# --------------------------------------------------------------------------- #
+# 学习模块（与占卜正交：只读内容包与独立学习库，不写历史、不调用起卦/规则）
+# --------------------------------------------------------------------------- #
+
+
+def _hex_full(h: Any) -> dict[str, Any]:
+    return {
+        "number": h.number,
+        "key": h.key,
+        "name": h.name,
+        "short_name": h.short_name,
+        "upper": h.upper,
+        "lower": h.lower,
+        "judgment": h.judgment,
+        "lines": list(h.lines),
+        "use": h.use,
+        "translation": h.translation,
+        "xiang": h.xiang,
+        "keywords": list(h.keywords),
+        "insight": h.insight,
+        "source": dict(h.source),
+    }
+
+
+def _hex_brief(h: Any, *, bookmarked: bool = False, read: bool = False) -> dict[str, Any]:
+    return {
+        "key": h.key,
+        "number": h.number,
+        "name": h.name,
+        "short_name": h.short_name,
+        "upper": h.upper,
+        "lower": h.lower,
+        "keywords": list(h.keywords),
+        "bookmarked": bookmarked,
+        "read": read,
+    }
+
+
+def _note_dict(note: Any) -> dict[str, Any]:
+    return {
+        "id": note.id,
+        "hex_key": note.hex_key,
+        "text": note.text,
+        "created_at": note.created_at,
+        "updated_at": note.updated_at,
+    }
+
+
+def _question_dict(q: Question) -> dict[str, Any]:
+    # 题面不提前下发答案与解析，提交后由 learning_answer 返回
+    return {
+        "id": q.id,
+        "kind": q.kind,
+        "kind_label": q.kind_label,
+        "prompt": q.prompt,
+        "options": list(q.options),
+        "hex_key": q.hex_key,
+    }
+
+
+def _stats_dict(learning: LearningService) -> dict[str, Any]:
+    stats = learning.stats()
+    return {
+        "total_attempts": stats.total_attempts,
+        "correct_attempts": stats.correct_attempts,
+        "unique_questions": stats.unique_questions,
+        "wrong_count": len(stats.wrong_question_ids),
+        "read_hexagrams": stats.read_hexagrams,
+        "bookmarks": stats.bookmarks,
+        "notes": stats.notes,
+    }
+
+
+def _all_questions(learning: LearningService) -> tuple[Question, ...]:
+    cached = _ctx.questions
+    if cached is None or _ctx.learning is not learning:
+        cached = learning.questions()
+        _ctx.questions = cached
+    return cached
+
+
+def _sample_questions(pool: tuple[Question, ...], limit: int) -> tuple[Question, ...]:
+    """按题型轮转取样，保证一组题覆盖多种题型；同内容版本下完全可复现。"""
+    by_kind: dict[str, list[Question]] = {kind: [] for kind, _ in QUESTION_KINDS}
+    for q in pool:
+        by_kind.setdefault(q.kind, []).append(q)
+    order = [k for k, _ in QUESTION_KINDS if by_kind.get(k)]
+    picked: list[Question] = []
+    while len(picked) < limit and order:
+        for kind in list(order):
+            if not by_kind[kind]:
+                order.remove(kind)
+                continue
+            picked.append(by_kind[kind].pop(0))
+            if len(picked) >= limit:
+                break
+    return tuple(picked)
+
+
+@_method("learning_basics")
+def _learning_basics(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    return {
+        "disclaimer": LEARNING_DISCLAIMER,
+        "sections": [
+            {"title": title, "paragraphs": list(paragraphs)} for title, paragraphs in BASIC_SECTIONS
+        ],
+    }
+
+
+@_method("learning_search")
+def _learning_search(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    query = str(payload.get("query") or "")
+    field = str(payload.get("field") or "all")
+    items = learning.search(query, field)
+    bookmarked = set(learning.store.bookmarked_keys())
+    read = set(learning.store.read_keys())
+    return {
+        "items": [
+            _hex_brief(h, bookmarked=h.key in bookmarked, read=h.key in read) for h in items
+        ],
+        "total": len(learning.catalog.all),
+    }
+
+
+@_method("learning_detail")
+def _learning_detail(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    hex_key = str(payload.get("hex_key") or "")
+    if not hex_key:
+        raise BridgeError("invalid_argument", "learning_detail 需要 hex_key")
+    mark_read = bool(payload.get("mark_read", True))
+    detail = learning.detail(hex_key, mark_read=mark_read)
+    transforms = {
+        role: _hex_brief(target) for role, target in detail.transforms.items()
+    }
+    return {
+        "hexagram": _hex_full(detail.hexagram),
+        "transforms": transforms,
+        "bookmarked": detail.bookmarked,
+        "is_read": detail.is_read,
+        "read_count": detail.read_count,
+        "notes": [_note_dict(n) for n in detail.notes],
+        "disclaimer": LEARNING_DISCLAIMER,
+    }
+
+
+@_method("learning_bookmark")
+def _learning_bookmark(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    hex_key = str(payload.get("hex_key") or "")
+    if not hex_key:
+        raise BridgeError("invalid_argument", "learning_bookmark 需要 hex_key")
+    learning.catalog.by_key(hex_key)
+    enabled = payload.get("enabled")
+    if enabled is None:
+        state = learning.toggle_bookmark(hex_key)
+    else:
+        state = learning.store.set_bookmark(hex_key, learning.content_version, bool(enabled))
+    return {"hex_key": hex_key, "bookmarked": bool(state)}
+
+
+@_method("learning_note_add")
+def _learning_note_add(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    hex_key = str(payload.get("hex_key") or "")
+    text = str(payload.get("text") or "")
+    if not hex_key:
+        raise BridgeError("invalid_argument", "learning_note_add 需要 hex_key")
+    try:
+        note = learning.add_note(hex_key, text)
+    except LearningStoreError as exc:
+        raise BridgeError("invalid_request", str(exc)) from exc
+    return {"note": _note_dict(note)}
+
+
+@_method("learning_note_delete")
+def _learning_note_delete(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    raw = payload.get("note_id")
+    if raw is None:
+        raise BridgeError("invalid_argument", "learning_note_delete 需要 note_id")
+    try:
+        note_id = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise BridgeError("invalid_argument", "note_id 必须为整数") from exc
+    return {"deleted": learning.delete_note(note_id)}
+
+
+@_method("learning_relations")
+def _learning_relations(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    stats = learning.relation_stats()
+    stats_payload = {
+        "total": stats.total,
+        "cuo_pairs": stats.cuo_pairs,
+        "zong_pairs": stats.zong_pairs,
+        "self_zong": [
+            _hex_brief(learning.catalog.by_key(k)) for k in stats.self_zong_keys
+        ],
+    }
+    hex_key = str(payload.get("hex_key") or "")
+    if not hex_key:
+        return {"relations": None, "stats": stats_payload}
+    targets = learning.relations_for(hex_key)
+    current = learning.catalog.by_key(hex_key)
+    return {
+        "current": _hex_brief(current),
+        "relations": {role: _hex_brief(target) for role, target in targets.items()},
+        "stats": stats_payload,
+    }
+
+
+@_method("learning_quiz")
+def _learning_quiz(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    kinds = payload.get("kinds")
+    if kinds is not None and not isinstance(kinds, list):
+        raise BridgeError("invalid_argument", "kinds 必须为数组")
+    all_questions = _all_questions(learning)
+    selected = [str(k) for k in kinds] if kinds else None
+    if selected:
+        known = {k for k, _ in QUESTION_KINDS}
+        unknown = [k for k in selected if k not in known]
+        if unknown:
+            raise BridgeError("invalid_argument", f"未知题型: {unknown}")
+        pool = tuple(q for q in all_questions if q.kind in set(selected))
+    else:
+        pool = all_questions
+    limit = payload.get("limit")
+    if limit is not None:
+        try:
+            limit_int = max(1, min(100, int(limit)))
+        except (TypeError, ValueError) as exc:
+            raise BridgeError("invalid_argument", "limit 必须为整数") from exc
+        pool = _sample_questions(pool, limit_int)
+    return {
+        "questions": [_question_dict(q) for q in pool],
+        "answering_kinds": [{"id": k, "label": label} for k, label in QUESTION_KINDS],
+    }
+
+
+@_method("learning_quiz_kinds")
+def _learning_quiz_kinds(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    _ctx.require_learning()
+    return {"kinds": [{"id": k, "label": label} for k, label in QUESTION_KINDS]}
+
+
+@_method("learning_answer")
+def _learning_answer(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    question_id = str(payload.get("question_id") or "")
+    chosen = str(payload.get("chosen") or "")
+    if not question_id:
+        raise BridgeError("invalid_argument", "learning_answer 需要 question_id")
+    question = next((q for q in _all_questions(learning) if q.id == question_id), None)
+    if question is None:
+        raise BridgeError("not_found", "题目不存在或内容版本已变更")
+    result = learning.submit_answer(question, chosen)
+    return {
+        "correct": result.correct,
+        "answer": result.answer,
+        "explanation": result.explanation,
+        "stats": _stats_dict(learning),
+    }
+
+
+@_method("learning_wrong")
+def _learning_wrong(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    learning = _ctx.require_learning()
+    return {"questions": [_question_dict(q) for q in learning.wrong_questions()]}
+
+
+@_method("learning_stats")
+def _learning_stats(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    learning = _ctx.require_learning()
+    return _stats_dict(learning)
+
+
+@_method("learning_export")
+def _learning_export(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    fmt = str(payload.get("fmt") or "md").lower()
+    if fmt not in ("md", "html"):
+        raise BridgeError("invalid_argument", f"不支持的学习笔记格式: {fmt}")
+    content = learning.render_notes(fmt)
+    from datetime import datetime
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    name = sanitize_filename(f"iching_learning_notes_{stamp}.{fmt}")
+    mime = {"md": "text/markdown", "html": "text/html"}[fmt]
+    return {"filename": name, "mime": mime, "content": content}
+
+
+@_method("learning_clear")
+def _learning_clear(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    learning = _ctx.require_learning()
+    learning.store.clear_all()
+    return {"cleared": True}
+
+
+# --------------------------------------------------------------------------- #
+# 在线增强（默认关闭；密钥由 Android Keystore 保管，仅在内存中传入本次请求）
+# --------------------------------------------------------------------------- #
+
+
+class _EphemeralKeyBackend:
+    """把 Kotlin 内存中解密出的密钥提供给 OnlineEnhancer；绝不落盘。"""
+
+    name = "android_keystore"
+
+    def __init__(self, secret: str) -> None:
+        self._secret = secret
+
+    def read(self, target: str) -> str | None:  # noqa: ARG002 - 协议需要 target 参数
+        return self._secret or None
+
+    def write(self, target: str, secret: str) -> None:  # noqa: ARG002
+        raise RuntimeError("移动端在线密钥只能由 Android Keystore 保存")
+
+    def delete(self, target: str) -> bool:  # noqa: ARG002
+        return False
+
+
+def _online_config(payload: dict[str, Any], settings: SettingsService) -> Any:
+    from ..services.online import OnlineConfig
+
+    timeout = payload.get("total_timeout")
+    try:
+        timeout_value = float(timeout) if timeout is not None else float(settings.online_total_timeout)
+    except (TypeError, ValueError) as exc:
+        raise BridgeError("invalid_argument", "total_timeout 必须为数字") from exc
+    return OnlineConfig(
+        enabled=bool(payload.get("enabled", False)),
+        endpoint=str(payload.get("endpoint") or settings.online_endpoint),
+        model=str(payload.get("model") or settings.online_model),
+        total_timeout=timeout_value,
+    )
+
+
+def _outcome_dict(outcome: Any) -> dict[str, Any]:
+    return {
+        "ok": bool(outcome.ok),
+        "text": outcome.text,
+        "model": outcome.model,
+        "error_code": outcome.error_code,
+        "error_message": outcome.error_message,
+        "elapsed_ms": outcome.elapsed_ms,
+        "notice": outcome.notice,
+    }
+
+
+@_method("online_test")
+def _online_test(payload: dict[str, Any]) -> dict[str, Any]:
+    from ..services.online import OnlineEnhancer
+    from ..services.secrets_store import SecretStore
+
+    _, _, settings = _ctx.require()
+    config = _online_config(payload, settings)
+    secrets = SecretStore(backend=_EphemeralKeyBackend(str(payload.get("api_key") or "")))
+    enhancer = OnlineEnhancer(config, secrets)
+    return _outcome_dict(enhancer.test_connection())
+
+
+@_method("online_enhance")
+def _online_enhance(payload: dict[str, Any]) -> dict[str, Any]:
+    from ..services.online import OnlineEnhancer
+    from ..services.secrets_store import SecretStore
+
+    _, _, settings = _ctx.require()
+    snapshot = payload.get("reading")
+    if not isinstance(snapshot, dict):
+        raise BridgeError("invalid_argument", "online_enhance 需要 reading 快照")
+    reading = snapshot_to_reading(snapshot)
+    config = _online_config(payload, settings)
+    secrets = SecretStore(backend=_EphemeralKeyBackend(str(payload.get("api_key") or "")))
+    enhancer = OnlineEnhancer(config, secrets)
+    return _outcome_dict(enhancer.enhance(reading))
