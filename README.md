@@ -22,7 +22,7 @@
   - 练习与进度：7 类共 834 道客观题由内容包确定性派生、答案由引擎计算并断言，支持错题回顾与学习统计。
 - **首启免责**：首次运行必须确认免责声明后方可使用；学习模块另标注「文化学习参考 · 非占卜结论」。
 
-## Android 版（分支 `feature/android-port`，v0.4.0 开发中）
+## Android 版（v0.4.0）
 
 方案 B：Chaquopy 嵌入 CPython 3.13 + Kotlin / Jetpack Compose 原生 UI，直接复用 `src/iching` 的核心、内容包与学习/历史服务，不复制业务规则。仅面向 Android 9+（API 28+），仅分发 APK。
 
@@ -41,7 +41,7 @@
 python -m pytest -q   # 142 项，含移动桥接单测
 ```
 
-- 详细阶段状态、桥接契约与模拟器实测记录见 `docs/安卓移植实施计划.md`；v0.4.0 发布说明与校验信息见 `docs/安卓版发布说明-v0.4.0.md`。Release 签名 APK 已本地生成，真机验证通过并获人工确认后才推送分支/创建 tag 与 Release。
+- 详细阶段状态、桥接契约与模拟器实测记录见 `docs/安卓移植实施计划.md`；v0.4.0 发布说明与校验信息见 `docs/安卓版发布说明-v0.4.0.md`。v0.4.0 已发布：[GitHub Release v0.4.0](https://github.com/Bigbug4/IChing/releases/tag/v0.4.0)（`IChing-v0.4.0-android-arm64.apk`）。
 - 隐私：默认完全离线；仅当用户在设置中显式配置端点/模型/密钥并开启在线增强后才会联网，密钥以 Android Keystore AES/GCM 加密保存（配置仅存 `key_ref`）。
 
 ## 内容与规则来源
