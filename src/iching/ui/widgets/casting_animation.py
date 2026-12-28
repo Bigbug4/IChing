@@ -28,7 +28,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QVBoxLayout, QW
 from ...core.models import LineValue, Reading
 from ..theme import APP_FONT_FAMILY
 
-# 节奏放慢：每爻 1.45s（翻转约 0.67s + 落定展示约 0.78s），
+# 节奏放慢：每爻 1.45s（翻转约 0.78s + 落定展示约 0.67s），
 # 总时长约 11s；终帧不自动跳走，由用户确认后进入结果页。
 INTRO_MS = 780
 TOSS_MS = 1450
