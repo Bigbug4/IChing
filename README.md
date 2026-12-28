@@ -42,7 +42,7 @@ src/iching/
 packaging/   iching.spec、entry.py、version_info.txt、build.py
 tools/       build_content.py（内容包构建）、make_icon.py（原创 ICO 生成）、preview_animation.py（动画预览）
 tests/       unit / integration / ui_smoke / e2e
-docs/        设计方案与实施计划.md、资产归档清单.md、content-diff.md、screenshots/
+docs/        设计方案与实施计划.md、安卓移植可行性与成本调研.md、资产归档清单.md、content-diff.md、screenshots/
 archive/原始资料/  6 份原始资料只读取证副本（SHA-256 基线见归档清单）
 ```
 
