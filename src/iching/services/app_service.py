@@ -18,8 +18,8 @@ from ..data.loader import ContentBundle, load_bundle
 APP_VERSION = "0.5.0"
 
 DISCLAIMER_TEXT = (
-    "本软件是《易经》文化学习与自我反思工具，占卜结果属娱乐与文化参考，"
-    "不构成科学预测，也不构成医疗、法律、投资、心理健康等专业建议；"
+    "本软件是《易经》文化学习与自我反思工具，推演内容属文化学习与娱乐参考，"
+    "不构成科学判断或决策依据，也不构成医疗、法律、投资、心理健康等专业建议；"
     "重大决策请咨询具备资质的专业人士。"
 )
 
@@ -36,7 +36,7 @@ CATEGORY_ORDER: tuple[tuple[str, str], ...] = (
 )
 
 RULE_ORDER: tuple[tuple[str, str], ...] = (
-    ("zhuxi", "朱熹《易学启蒙》变占"),
+    ("zhuxi", "朱熹《易学启蒙》变爻取用"),
     ("nanjinhui", "南怀瑾说（备选）"),
 )
 
@@ -83,9 +83,9 @@ class AppService:
 
     def validate_request(self, request: CastRequest) -> None:
         if len(request.question) > MAX_QUESTION_LENGTH:
-            raise ValueError(f"所问之事不超过 {MAX_QUESTION_LENGTH} 字")
+            raise ValueError(f"关注问题不超过 {MAX_QUESTION_LENGTH} 字")
         if request.method not in DEFAULT_METHODS:
-            raise ValueError(f"未知起卦方式: {request.method}")
+            raise ValueError(f"未知推演方式: {request.method}")
         if request.rule_profile_id not in self.bundle.profiles:
             raise ValueError(f"未知规则档案: {request.rule_profile_id}")
         self.parse_seed(request.seed_text)

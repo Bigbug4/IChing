@@ -57,8 +57,8 @@ fun SettingsScreen(vm: AppViewModel) {
             color = MaterialTheme.colorScheme.onBackground,
         )
 
-        SectionCard(title = "默认起卦设置", subtitle = "下次进入起卦页时的默认选项") {
-            Text("起卦方式", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionCard(title = "默认推演设置", subtitle = "下次进入推演页时的默认选项") {
+            Text("推演方式", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             ChipRow(
                 options = boot.methods,
@@ -66,7 +66,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 onSelect = { vm.updateDefaults(method = it) },
             )
             Spacer(Modifier.height(8.dp))
-            Text("解卦规则", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("解读规则", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             ChipRow(
                 options = boot.rules,
@@ -90,9 +90,9 @@ fun SettingsScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("起卦动画", style = MaterialTheme.typography.bodyLarge)
+                    Text("推演动画", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "三钱翻转与逐爻成象，约 11 秒；关闭后起卦直接进入结果页",
+                        "三钱翻转与逐爻成象，约 11 秒；关闭后直接进入解读结果页",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -115,7 +115,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("起卦动画音效", style = MaterialTheme.typography.bodyLarge)
+                    Text("推演动画音效", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "铜钱落盘、逐爻成形与成卦终帧；跳过动画即静音",
                         style = MaterialTheme.typography.bodySmall,
@@ -136,10 +136,10 @@ fun SettingsScreen(vm: AppViewModel) {
             Slider(value = speechRate, onValueChange = { speechRate = it }, valueRange = 0.6f..1.6f)
             Spacer(Modifier.height(8.dp))
             val ttsState = when (vm.audio.ttsStatus) {
-                TtsStatus.READY -> "中文语音已就绪（使用系统语音引擎）"
-                TtsStatus.MISSING_LANGUAGE -> "设备缺少中文语音包，朗读不可用"
-                TtsStatus.INITIALIZING -> "系统语音引擎初始化中…"
-                TtsStatus.UNAVAILABLE -> "当前设备无可用语音引擎"
+                TtsStatus.READY -> "中文语音已就绪（${vm.audio.ttsEngineLabel ?: "系统语音引擎"}）"
+                TtsStatus.MISSING_LANGUAGE -> "未检测到中文语音，可在系统设置中安装语音包后重新检测"
+                TtsStatus.INITIALIZING -> "正在探测系统语音引擎…"
+                TtsStatus.UNAVAILABLE -> "未发现可用语音引擎，可在系统设置中启用后重新检测"
             }
             Text(ttsState, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             vm.audio.lastError?.let { err ->
@@ -161,6 +161,13 @@ fun SettingsScreen(vm: AppViewModel) {
                 OutlinedButton(onClick = { vm.previewSpeech() }) {
                     Text("试听朗读")
                 }
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { vm.audio.retryTts() },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("重新检测语音引擎")
             }
             if (vm.audio.ttsStatus == TtsStatus.MISSING_LANGUAGE || vm.audio.ttsStatus == TtsStatus.UNAVAILABLE) {
                 Spacer(Modifier.height(6.dp))
@@ -282,7 +289,7 @@ fun SettingsScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "隐私说明：开启后，所问之事与本卦取用文本将发送至你配置的服务端点；未开启或未保存密钥时完全不联网。AI 生成内容仅作拓展思路，不替代离线经文与模板解读。",
+                text = "隐私说明：开启后，关注问题与本卦取用文本将发送至你配置的服务端点；未开启或未保存密钥时完全不联网。AI 生成内容仅作拓展思路，不替代离线经文与模板解读。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

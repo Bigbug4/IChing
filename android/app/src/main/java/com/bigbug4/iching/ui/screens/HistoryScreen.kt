@@ -95,7 +95,7 @@ fun HistoryScreen(vm: AppViewModel, favoritesOnly: Boolean) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (favoritesOnly) "在解卦结果页点击「收藏」即可保存到这里" else "起卦后点击「保存」，记录会出现在这里",
+                        text = if (favoritesOnly) "在解读结果页点击「收藏」即可保存到这里" else "推演后点击「保存」，记录会出现在这里",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

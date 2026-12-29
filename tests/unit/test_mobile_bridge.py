@@ -183,7 +183,7 @@ def test_learning_basics_and_search() -> None:
     data = basics["data"]
     assert len(data["sections"]) == 5
     assert data["sections"][0]["title"].startswith("一、阴阳与爻")
-    assert "文化学习参考 · 非占卜结论" in data["disclaimer"]
+    assert "文化学习参考 · 非决策建议" in data["disclaimer"]
 
     everything = call("learning_search", {"query": ""})["data"]
     assert everything["total"] == 64

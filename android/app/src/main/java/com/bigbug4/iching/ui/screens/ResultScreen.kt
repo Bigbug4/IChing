@@ -101,7 +101,7 @@ fun ResultScreen(vm: AppViewModel) {
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (vm.resultFromHistory) "历史解卦" else "解卦结果",
+                        text = if (vm.resultFromHistory) "历史解读" else "解读结果",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -223,9 +223,9 @@ fun ResultScreen(vm: AppViewModel) {
 @Composable
 private fun ReadingMetaCard(reading: ReadingDto, vm: AppViewModel) {
     val boot = vm.boot
-    SectionCard(title = "所问之事") {
+    SectionCard(title = "关注问题") {
         Text(
-            text = reading.casting.question ?: "（未填写所问之事）",
+            text = reading.casting.question ?: "（未填写关注问题）",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -473,7 +473,7 @@ private fun RelationRow(label: String, hexagram: HexagramInfo) {
 
 @Composable
 private fun AnalysisCard(analysis: AnalysisInfo) {
-    SectionCard(title = "定向分析 · ${analysis.title}", subtitle = "以下为文化视角的反思提示，非预测结论") {
+    SectionCard(title = "定向分析 · ${analysis.title}", subtitle = "以下为文化视角的反思提示，非结论性判断") {
         if (analysis.intro.isNotBlank()) {
             Text(analysis.intro, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(6.dp))
@@ -530,7 +530,7 @@ private fun OnlineCard(vm: AppViewModel) {
         when {
             result == null -> {
                 Text(
-                    text = "点击后将把所问之事与本卦取用文本发送至你配置的服务端点；未开启或断网时离线解读不受影响。",
+                    text = "点击后将把关注问题与本卦取用文本发送至你配置的服务端点；未开启或断网时离线解读不受影响。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

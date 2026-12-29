@@ -21,7 +21,7 @@ import com.bigbug4.iching.security.SecretVault
 import kotlinx.coroutines.launch
 
 enum class AppTab(val label: String) {
-    CAST("起卦"),
+    CAST("推演"),
     HISTORY("历史"),
     FAVORITES("收藏"),
     LEARNING("学习"),
@@ -147,7 +147,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (casting) return
         castError = null
         if (question.length > 200) {
-            castError = "所问之事不超过 200 字"
+            castError = "关注问题不超过 200 字"
             return
         }
         if (seedText.isNotBlank() && seedText.any { !it.isDigit() }) {

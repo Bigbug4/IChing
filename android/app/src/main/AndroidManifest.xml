@@ -4,6 +4,13 @@
     <!-- 默认完全离线：仅在线增强显式开启后才联网（端点/密钥由用户自行配置，密钥加密存 Keystore） -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android 11+ 包可见性：允许探测系统已安装的文字转语音引擎 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

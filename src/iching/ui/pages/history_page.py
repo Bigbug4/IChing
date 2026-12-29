@@ -64,7 +64,7 @@ class HistoryPage(QWidget):
         filter_row = QHBoxLayout()
         self.search_input = QLineEdit(self)
         self.search_input.setObjectName("historySearch")
-        self.search_input.setPlaceholderText("搜索所问之事或卦名")
+        self.search_input.setPlaceholderText("搜索关注问题或卦名")
         self.search_input.textChanged.connect(self.refresh)
         self.category_combo = QComboBox(self)
         self.category_combo.setObjectName("historyCategoryCombo")

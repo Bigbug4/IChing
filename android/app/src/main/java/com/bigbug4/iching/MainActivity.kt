@@ -75,6 +75,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        appVm?.audio?.retryTtsIfNeeded()
+    }
+
     override fun onPause() {
         appVm?.audio?.stopAll()
         super.onPause()
@@ -196,7 +201,7 @@ private fun LoadingScreen() {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "易经占卜",
+                text = "IChing 易学助手",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -252,7 +257,7 @@ private fun ErrorScreen(error: String, onRetry: () -> Unit) {
 private fun DisclaimerScreen(vm: AppViewModel) {
     val boot = vm.boot
     val disclaimer = boot?.disclaimer
-        ?: "本软件是《易经》文化学习与自我反思工具，占卜结果属娱乐与文化参考，不构成科学预测，也不构成医疗、法律、投资、心理健康等专业建议；重大决策请咨询具备资质的专业人士。"
+        ?: "本软件是《易经》文化学习与自我反思工具，推演内容属文化学习与娱乐参考，不构成科学判断或决策依据，也不构成医疗、法律、投资、心理健康等专业建议；重大决策请咨询具备资质的专业人士。"
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -279,7 +284,7 @@ private fun DisclaimerScreen(vm: AppViewModel) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "易经占卜 · 文化学习与自我反思",
+                text = "IChing 易学助手 · 文化学习与自我反思",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

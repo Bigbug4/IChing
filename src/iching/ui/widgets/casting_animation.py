@@ -87,7 +87,7 @@ class CastingAnimationDialog(QDialog):
         self._clock = QElapsedTimer()
         self._finished_emitted = False
 
-        self.setWindowTitle("起卦")
+        self.setWindowTitle("卦象推演")
         self.setModal(True)
         self.setFixedSize(540, 660)
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
@@ -108,8 +108,8 @@ class CastingAnimationDialog(QDialog):
         )
         self.skip_button.setToolTip("按 Esc / 空格立即跳过动画并进入结果页")
         self.skip_button.clicked.connect(self.skip)
-        self.view_button = QPushButton("查看解卦 (Enter)", self)
-        self.view_button.setToolTip("可细看卦象，点击或按 Enter 进入解卦结果")
+        self.view_button = QPushButton("查看解读 (Enter)", self)
+        self.view_button.setToolTip("可细看卦象，点击或按 Enter 进入解读结果")
         self.view_button.setObjectName("animationViewButton")
         self.view_button.setStyleSheet(
             "QPushButton { background: #B23A2B; color: #FFFDF8; "
@@ -248,7 +248,7 @@ class CastingAnimationDialog(QDialog):
         painter.setFont(self._font(20, True))
         painter.drawText(QRectF(0, 26, w, 34), Qt.AlignmentFlag.AlignCenter, "起 卦 · 观 象")
         if elapsed < INTRO_MS:
-            hint = "静心默念所问之事…"
+            hint = "静心思考关注的问题…"
         elif elapsed >= INTRO_MS + 6 * TOSS_MS:
             hint = "六爻既成 · 可细观卦象"
         else:
@@ -455,7 +455,7 @@ class CastingAnimationDialog(QDialog):
             painter.setPen(QColor(228, 194, 123, 200))
             painter.setFont(self._font(11))
             painter.drawText(QRectF(0, h - 76, w, 20), Qt.AlignmentFlag.AlignCenter,
-                             "可细看卦象，按 Enter 或点击「查看解卦」进入结果")
+                             "可细看卦象，按 Enter 或点击「查看解读」进入结果")
         painter.setPen(QColor(246, 242, 233, 120))
         painter.setFont(self._font(11))
         painter.drawText(QRectF(0, h - 54, w, 20), Qt.AlignmentFlag.AlignCenter,

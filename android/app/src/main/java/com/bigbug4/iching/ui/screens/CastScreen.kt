@@ -70,19 +70,19 @@ fun CastScreen(vm: AppViewModel) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    text = "起卦问事",
+                    text = "卦象推演",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "诚心发问 · 观象玩辞 · 反身修德",
+                    text = "静心设问 · 观象玩辞 · 反身修德",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        SectionCard(title = "一、所问之事", subtitle = "可留空；最多 200 字，仅保存在本机") {
+        SectionCard(title = "一、关注问题", subtitle = "可留空；最多 200 字，仅保存在本机") {
             OutlinedTextField(
                 value = question,
                 onValueChange = { if (it.length <= 200) question = it },
@@ -102,7 +102,7 @@ fun CastScreen(vm: AppViewModel) {
             ChipRow(options = boot.categories, selectedId = category, onSelect = { category = it })
         }
 
-        SectionCard(title = "二、起卦方式") {
+        SectionCard(title = "二、推演方式") {
             ChipRow(options = boot.methods, selectedId = method, onSelect = { method = it })
             Spacer(Modifier.height(6.dp))
             Text(
@@ -116,12 +116,12 @@ fun CastScreen(vm: AppViewModel) {
             )
         }
 
-        SectionCard(title = "三、解卦规则", subtitle = "决定动爻取用哪条经文，可在结果页查看追溯") {
+        SectionCard(title = "三、解读规则", subtitle = "决定动爻取用哪条经文，可在结果页查看追溯") {
             ChipRow(options = boot.rules, selectedId = rule, onSelect = { rule = it })
             Spacer(Modifier.height(4.dp))
             Text(
                 text = if (rule == "zhuxi") {
-                    "朱熹《易学启蒙》变占：0 动看本卦卦辞；1 动看动爻；2 动以上爻为主；3 动看本与之卦卦辞；4 动看之卦二静爻（下为主）；5 动看之卦静爻；6 动乾用九、坤用六，余看之卦卦辞。"
+                    "朱熹《易学启蒙》变爻取用：0 动取本卦卦辞；1 动取动爻；2 动以上爻为主；3 动取本与之卦卦辞；4 动取之卦二静爻（下为主）；5 动取之卦静爻；6 动乾用九、坤用六，余取之卦卦辞。"
                 } else {
                     "南怀瑾说（备选）：按南师讲解整理，具体取用以结果页「取用依据」与规则出处为准。"
                 },
@@ -148,7 +148,7 @@ fun CastScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("起卦动画", style = MaterialTheme.typography.bodyLarge)
+                    Text("推演动画", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "约 11 秒三钱翻转与逐爻成象，终帧停留等待确认；可随时跳过",
                         style = MaterialTheme.typography.bodySmall,
@@ -187,9 +187,9 @@ fun CastScreen(vm: AppViewModel) {
                     strokeWidth = 2.dp,
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("起卦中…", style = MaterialTheme.typography.titleMedium)
+                Text("推演中…", style = MaterialTheme.typography.titleMedium)
             } else {
-                Text("开始起卦", style = MaterialTheme.typography.titleMedium)
+                Text("开始推演", style = MaterialTheme.typography.titleMedium)
             }
         }
         Text(

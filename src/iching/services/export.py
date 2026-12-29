@@ -38,12 +38,12 @@ def render_markdown(reading: Reading) -> str:
     c = reading.casting
     p = reading.primary
     lines: list[str] = []
-    lines.append(f"# 易经占卜记录 · {p.name}")
+    lines.append(f"# IChing 易学助手 · 推演记录 · {p.name}")
     lines.append("")
     lines.append(f"- 时间：{c.created_at}")
-    lines.append(f"- 所问之事：{c.question or '（未填写）'}")
+    lines.append(f"- 关注问题：{c.question or '（未填写）'}")
     lines.append(f"- 关注领域：{c.category}")
-    lines.append(f"- 起卦方式：{c.method}" + (f"（seed={c.seed}，可复现模式）" if c.seed is not None else ""))
+    lines.append(f"- 推演方式：{c.method}" + (f"（seed={c.seed}，可复现模式）" if c.seed is not None else ""))
     lines.append(f"- 版本：规则 {reading.rule_profile_id} v{reading.rule_profile_version} · 内容 v{reading.content_version}")
     lines.append("")
     lines.append("## 卦象")
@@ -125,7 +125,7 @@ def render_html(reading: Reading) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{_esc(p.name)} · 易经占卜记录</title>
+<title>{_esc(p.name)} · IChing 易学助手推演记录</title>
 <style>
 body {{ font-family: "Microsoft YaHei", sans-serif; background: #F6F2E9; color: #2B2823; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.75; }}
 h1, h2 {{ color: #2F5D62; }}
@@ -136,8 +136,8 @@ footer {{ color: #6C6558; font-size: 12px; border-top: 1px solid #DCD2BE; margin
 </style>
 </head>
 <body>
-<h1>{_esc(p.name)} · 易经占卜记录</h1>
-<p class="meta">时间：{_esc(c.created_at)}｜所问之事：{_esc(c.question or '（未填写）')}｜领域：{_esc(c.category)}｜方式：{_esc(c.method)}{f'（seed={c.seed}）' if c.seed is not None else ''}</p>
+<h1>{_esc(p.name)} · IChing 易学助手推演记录</h1>
+<p class="meta">时间：{_esc(c.created_at)}｜关注问题：{_esc(c.question or '（未填写）')}｜领域：{_esc(c.category)}｜方式：{_esc(c.method)}{f'（seed={c.seed}）' if c.seed is not None else ''}</p>
 <div class="card">
 <h2>卦象</h2>
 <p>本卦：第{p.number}卦 {_esc(p.name)}（{_esc(p.key)}，{_esc(p.upper)}上{_esc(p.lower)}下）</p>

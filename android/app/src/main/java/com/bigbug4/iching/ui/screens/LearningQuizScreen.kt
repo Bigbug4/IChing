@@ -50,7 +50,7 @@ fun QuizTab(lvm: LearningViewModel, footer: String) {
         AlertDialog(
             onDismissRequest = { showClear = false },
             title = { Text("清空学习数据") },
-            text = { Text("将清空学习书签、笔记、已读进度与答题记录，不影响占卜历史与收藏。") },
+            text = { Text("将清空学习书签、笔记、已读进度与答题记录，不影响推演历史与收藏。") },
             confirmButton = {
                 TextButton(
                     onClick = {

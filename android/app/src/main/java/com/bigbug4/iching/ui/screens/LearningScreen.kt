@@ -115,7 +115,7 @@ fun LearningScreen(vm: AppViewModel) {
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
-                            text = "文化学习参考 · 非占卜结论 · 与占卜记录相互独立",
+                            text = "文化学习参考 · 非决策建议 · 与推演记录相互独立",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )

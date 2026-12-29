@@ -80,10 +80,10 @@ class ResultPage(QWidget):
         root.setSpacing(8)
 
         header = QHBoxLayout()
-        self.back_button = QPushButton("← 返回起卦", self)
+        self.back_button = QPushButton("← 返回推演", self)
         self.back_button.setObjectName("backButton")
         header.addWidget(self.back_button)
-        self.title_label = QLabel("解卦结果", self)
+        self.title_label = QLabel("解读结果", self)
         self.title_label.setObjectName("Title")
         header.addWidget(self.title_label)
         header.addStretch(1)
@@ -107,7 +107,7 @@ class ResultPage(QWidget):
         self.export_button.setMenu(self.export_menu)
         self.learn_button = QPushButton("了解此卦", self)
         self.learn_button.setObjectName("learnButton")
-        self.learn_button.setToolTip("跳转到易经学习模块的卦条目（不写入占卜历史）")
+        self.learn_button.setToolTip("跳转到易经学习模块的卦条目（不写入推演历史）")
         self.learn_button.clicked.connect(
             lambda: self._reading and self.open_in_learning.emit(self._reading.primary.key)
         )

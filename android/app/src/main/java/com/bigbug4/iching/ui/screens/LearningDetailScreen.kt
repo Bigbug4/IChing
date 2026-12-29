@@ -115,7 +115,7 @@ fun LearningDetailScreen(lvm: LearningViewModel, detail: LearningDetail) {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionCard(title = "卦象概览", subtitle = "学习模式只读内容包，不产生占卜结论") {
+            SectionCard(title = "卦象概览", subtitle = "学习模式只读内容包，不构成决策建议") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HexagramDiagram(
                         lineValues = keyToLineValues(h.key),
@@ -263,7 +263,7 @@ private fun RelationChips(transforms: Map<String, LearningBrief>, onOpen: (Strin
 @Composable
 private fun NotesCard(lvm: LearningViewModel, hexKey: String, notes: List<LearningNote>) {
     var noteText by remember(hexKey) { mutableStateOf("") }
-    SectionCard(title = "我的笔记", subtitle = "仅保存在本机学习库（learning.db），不写入占卜历史") {
+    SectionCard(title = "我的笔记", subtitle = "仅保存在本机学习库（learning.db），不写入推演历史") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = noteText,

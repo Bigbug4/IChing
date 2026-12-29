@@ -273,7 +273,7 @@ fun CastingAnimationScreen(
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = CINNABAR, contentColor = Color.White),
                 ) {
-                    Text("查看解卦", style = MaterialTheme.typography.titleMedium)
+                    Text("查看解读", style = MaterialTheme.typography.titleMedium)
                 }
             } else {
                 Text(

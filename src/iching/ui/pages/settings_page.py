@@ -93,7 +93,7 @@ class SettingsPage(QWidget):
         layout.setSpacing(14)
         scroll.setWidget(content)
 
-        defaults = QGroupBox("起卦默认项", content)
+        defaults = QGroupBox("推演默认项", content)
         form = QFormLayout(defaults)
         form.setSpacing(10)
         self.method_combo = QComboBox(defaults)
@@ -109,7 +109,7 @@ class SettingsPage(QWidget):
         self.category_combo.setObjectName("settingsCategoryCombo")
         for key, label in CATEGORY_ORDER:
             self.category_combo.addItem(label, key)
-        form.addRow("起卦方式：", self.method_combo)
+        form.addRow("推演方式：", self.method_combo)
         form.addRow("解卦规则：", self.rule_combo)
         form.addRow("关注领域：", self.category_combo)
         btn_row = QHBoxLayout()
@@ -181,7 +181,7 @@ class SettingsPage(QWidget):
         audio_box = QGroupBox("音频与朗读（本地系统语音）", content)
         audio_form = QFormLayout(audio_box)
         audio_form.setSpacing(8)
-        self.sound_enabled_check = QCheckBox("启用起卦动画音效", audio_box)
+        self.sound_enabled_check = QCheckBox("启用推演动画音效", audio_box)
         self.sound_enabled_check.setObjectName("soundEnabledCheck")
         self.sound_enabled_check.toggled.connect(self._on_audio_changed)
         audio_form.addRow("", self.sound_enabled_check)
@@ -247,7 +247,7 @@ class SettingsPage(QWidget):
 
         about = QGroupBox("关于与免责声明", content)
         about_layout = QVBoxLayout(about)
-        about_layout.addWidget(QLabel(f"易经占卜 v{APP_VERSION} · 内容包 v{self.app_service.content_version}", about))
+        about_layout.addWidget(QLabel(f"IChing 易学助手 v{APP_VERSION} · 内容包 v{self.app_service.content_version}", about))
         about_layout.addWidget(QLabel("经文底本：工作区《完整原文及白话解释.md》（通行本《周易》）；"
                                      "关键词与核心启示为现代通俗解读，非经文原义。", about))
         disclaimer = QLabel(DISCLAIMER_TEXT, about)

@@ -65,10 +65,10 @@ class CastPage(QWidget):
         root.setContentsMargins(24, 20, 24, 12)
         root.setSpacing(14)
 
-        title = QLabel("起卦", self)
+        title = QLabel("卦象推演", self)
         title.setObjectName("Title")
         root.addWidget(title)
-        subtitle = QLabel("静心默念所问之事，然后起卦。结果仅作文化学习与自我反思参考。", self)
+        subtitle = QLabel("静心思考关注的问题，然后生成卦象。结果仅作《易经》文化学习与自我反思参考。", self)
         subtitle.setObjectName("Subtitle")
         root.addWidget(subtitle)
 
@@ -81,9 +81,9 @@ class CastPage(QWidget):
 
         self.question_input = QLineEdit(self)
         self.question_input.setObjectName("questionInput")
-        self.question_input.setPlaceholderText("所问之事（可选，不超过 200 字）")
+        self.question_input.setPlaceholderText("关注问题（可选，不超过 200 字）")
         self.question_input.setMaxLength(MAX_QUESTION_LENGTH)
-        form.addRow("所问之事：", self.question_input)
+        form.addRow("关注问题：", self.question_input)
 
         self.category_combo = QComboBox(self)
         self.category_combo.setObjectName("categoryCombo")
@@ -95,14 +95,14 @@ class CastPage(QWidget):
         self.method_combo.setObjectName("methodCombo")
         for method_id in ("coins3", "random_bits"):
             self.method_combo.addItem(DEFAULT_METHODS[method_id].display_name, method_id)
-        form.addRow("起卦方式：", self.method_combo)
+        form.addRow("推演方式：", self.method_combo)
 
         self.rule_combo = QComboBox(self)
         self.rule_combo.setObjectName("ruleCombo")
         for rule_id, label in RULE_ORDER:
             if rule_id in self.service.bundle.profiles:
                 self.rule_combo.addItem(label, rule_id)
-        form.addRow("解卦规则：", self.rule_combo)
+        form.addRow("解读规则：", self.rule_combo)
 
         self.seed_input = QLineEdit(self)
         self.seed_input.setObjectName("seedInput")
@@ -110,12 +110,12 @@ class CastPage(QWidget):
         form.addRow("复现 seed：", self.seed_input)
 
         btn_row = QHBoxLayout()
-        self.animation_check = QCheckBox("起卦动画", self)
+        self.animation_check = QCheckBox("推演动画", self)
         self.animation_check.setObjectName("animationToggle")
         self.animation_check.setChecked(self.animation_enabled)
         btn_row.addWidget(self.animation_check)
         btn_row.addStretch(1)
-        self.cast_button = QPushButton("开始起卦", self)
+        self.cast_button = QPushButton("开始推演", self)
         self.cast_button.setObjectName("PrimaryButton")
         self.cast_button.clicked.connect(self.on_cast)
         btn_row.addWidget(self.cast_button)
@@ -132,7 +132,7 @@ class CastPage(QWidget):
         self.lines_card.setObjectName("Card")
         lines_layout = QVBoxLayout(self.lines_card)
         lines_layout.setContentsMargins(18, 12, 18, 12)
-        lines_title = QLabel("六爻结果（自上而下显示，起卦自初爻而上）", self)
+        lines_title = QLabel("六爻结果（自上而下显示，推演自初爻而上）", self)
         lines_title.setObjectName("Subtitle")
         lines_layout.addWidget(lines_title)
         self.line_labels: list[QLabel] = []

@@ -49,7 +49,7 @@ class DisclaimerDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 20, 22, 18)
         layout.setSpacing(14)
-        heading = QLabel("易经占卜 · 文化学习与自我反思工具", self)
+        heading = QLabel("IChing 易学助手 · 文化学习与自我反思工具", self)
         heading.setObjectName("Title")
         layout.addWidget(heading)
         body = QLabel(DISCLAIMER_TEXT, self)
@@ -105,7 +105,7 @@ class MainWindow(QMainWindow):
         self.online = base_online.with_config(self._current_online_config())
         self._online_worker: Optional[OnlineWorker] = None
         self._online_test_worker: Optional[OnlineWorker] = None
-        self.setWindowTitle(f"易经占卜 v{APP_VERSION} · 文化学习与自我反思")
+        self.setWindowTitle(f"IChing 易学助手 v{APP_VERSION} · 文化学习与自我反思")
         self.setWindowIcon(app_icon())
         self.resize(1060, 740)
         self.setMinimumSize(920, 620)
@@ -121,7 +121,7 @@ class MainWindow(QMainWindow):
         nav.setMinimumHeight(44)
         nav_layout.setContentsMargins(14, 4, 16, 4)
         nav_layout.setSpacing(4)
-        version = QLabel("易经占卜", nav)
+        version = QLabel("IChing 易学助手", nav)
         version.setObjectName("Title")
         version.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         version.setStyleSheet("font-size: 15px; margin-right: 12px;")
@@ -147,8 +147,8 @@ class MainWindow(QMainWindow):
         self.learning_page = LearningPage(self.learning, self.stack, audio=self.audio)
         root.addWidget(self.stack, 1)
 
-        self.add_page("起卦", self.cast_page)
-        self.add_page("解卦结果", self.result_page)
+        self.add_page("推演", self.cast_page)
+        self.add_page("解读结果", self.result_page)
         self.add_page("历史", self.history_page)
         self.add_page("收藏", self.favorites_page)
         self.add_page("设置", self.settings_page)

@@ -25,15 +25,15 @@ from .secrets_store import DEFAULT_KEY_REF, SecretStore, SecretStoreError
 
 ONLINE_NOTICE = "AI 生成，仅供拓展思路 · 不替代离线经文与模板解读"
 PRIVACY_NOTICE = (
-    "开启后，你填写的所问之事与本卦取用文本将发送至你配置的服务端点；"
+    "开启后，你填写的关注问题与本卦取用文本将发送至你配置的服务端点；"
     "未开启或未保存密钥时完全不联网。请勿在此填写个人隐私或敏感信息。"
 )
 
 MAX_OUTPUT_CHARS = 2000
 MAX_PROMPT_CHARS = 4500
 SYSTEM_PROMPT = (
-    "你是《易经》传统文化的文字拓展助手，只根据用户提供的离线解卦材料做温和、克制的表达拓展。"
-    "禁止预测现实结果、禁止吉凶断言、禁止给出医疗/投资/法律/心理治疗建议、禁止虚构或改写经文。"
+    "你是《易经》传统文化的文字拓展助手，只根据用户提供的离线解读材料做温和、克制的表达拓展。"
+    "禁止对现实结果下结论、禁止断言性判断、禁止给出医疗/投资/法律/心理治疗建议、禁止虚构或改写经文。"
     "用简体中文写 150–300 字，可分为「文化意象」与「自省提示」两段，语气平和。"
     "结尾必须原样附一句：本内容由 AI 生成，仅供拓展思路，不构成决策依据。"
 )
@@ -144,7 +144,7 @@ def build_prompt(reading: Reading) -> str:
     c = reading.casting
     step = reading.trace[0]
     parts = [
-        f"所问之事：{c.question or '（未填写）'}",
+        f"关注问题：{c.question or '（未填写）'}",
         f"关注领域：{c.category}",
         f"本卦：第{reading.primary.number}卦 {reading.primary.name}（{reading.primary.key}，"
         f"{reading.primary.upper}上{reading.primary.lower}下）",

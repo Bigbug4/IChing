@@ -12,7 +12,7 @@ from typing import Any, Optional
 from ..core.models import Reading
 from .learning import BASIC_SECTIONS, HexagramDetail
 
-PREVIEW_TEXT = "易经占卜，离线朗读测试。卦象仅供文化学习参考，不构成任何决策建议。"
+PREVIEW_TEXT = "IChing 易学助手，离线朗读测试。卦象仅供文化学习参考，不构成任何决策建议。"
 
 
 def _segment(seg_id: str, label: str, text: str) -> Optional[dict[str, str]]:
