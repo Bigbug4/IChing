@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -43,6 +44,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bigbug4.iching.audio.AudioManager
+import com.bigbug4.iching.audio.soundEvents
 import com.bigbug4.iching.model.ReadingDto
 import kotlin.math.PI
 import kotlin.math.abs
@@ -107,17 +110,31 @@ fun CastingAnimationScreen(
     reading: ReadingDto,
     onFinished: () -> Unit,
     onSkip: () -> Unit,
+    audio: AudioManager? = null,
 ) {
     var elapsed by remember { mutableLongStateOf(0L) }
     val textMeasurer = rememberTextMeasurer()
-    BackHandler { onSkip() }
+    val events = remember(reading) { soundEvents(reading.casting.lines) }
+    BackHandler {
+        audio?.stopSounds()
+        onSkip()
+    }
+    DisposableEffect(Unit) {
+        onDispose { audio?.stopSounds() }
+    }
 
     LaunchedEffect(Unit) {
         var startNanos = 0L
+        var soundIndex = 0
         withFrameNanos { startNanos = it }
         while (true) {
             withFrameNanos { now ->
-                elapsed = ((now - startNanos) / 1_000_000L).coerceAtLeast(0L)
+                val ms = ((now - startNanos) / 1_000_000L).coerceAtLeast(0L)
+                elapsed = ms
+                while (soundIndex < events.size && ms >= events[soundIndex].offsetMs) {
+                    audio?.play(events[soundIndex].name)
+                    soundIndex += 1
+                }
             }
         }
     }

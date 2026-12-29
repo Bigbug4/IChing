@@ -29,6 +29,7 @@ from ..services.learning import LearningService
 from ..services.online import OnlineConfig, OnlineEnhancer
 from ..services.secrets_store import SecretStore, SecretStoreError
 from ..services.settings import SettingsService
+from .audio.audio_manager import AudioManager
 from .pages.cast_page import CastPage
 from .pages.history_page import FavoritesPage, HistoryPage
 from .pages.learning import LearningPage
@@ -77,6 +78,7 @@ class MainWindow(QMainWindow):
         learning: Optional[LearningService] = None,
         secrets: Optional[SecretStore] = None,
         online: Optional[OnlineEnhancer] = None,
+        audio: Optional[AudioManager] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -84,6 +86,7 @@ class MainWindow(QMainWindow):
         self.history = history if history is not None else HistoryRepository()
         self.export_service = export_service if export_service is not None else ExportService()
         self.settings = settings if settings is not None else SettingsService()
+        self.audio = audio if audio is not None else AudioManager(self.settings)
         self.learning = (
             learning if learning is not None
             else LearningService(service.bundle.catalog, content_version=service.content_version)
@@ -129,8 +132,8 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget(central)
         self.stack.setObjectName("mainStack")
-        self.cast_page = CastPage(service, self.stack)
-        self.result_page = ResultPage(service, self.stack)
+        self.cast_page = CastPage(service, self.stack, audio=self.audio)
+        self.result_page = ResultPage(service, self.stack, audio=self.audio)
         self.history_page = HistoryPage(
             service, self.history, self.export_service, self.settings
         )
@@ -139,9 +142,9 @@ class MainWindow(QMainWindow):
         )
         self.settings_page = SettingsPage(
             service, self.history, self.export_service, self.settings, learning=self.learning,
-            secrets=self.secrets, online_enhancer=self.online,
+            secrets=self.secrets, online_enhancer=self.online, audio=self.audio,
         )
-        self.learning_page = LearningPage(self.learning, self.stack)
+        self.learning_page = LearningPage(self.learning, self.stack, audio=self.audio)
         root.addWidget(self.stack, 1)
 
         self.add_page("起卦", self.cast_page)
@@ -171,6 +174,7 @@ class MainWindow(QMainWindow):
         self.settings_page.defaults_changed.connect(self._on_settings_changed)
         self.settings_page.online_settings_changed.connect(self._on_online_settings_changed)
         self.settings_page.online_test_requested.connect(self._on_online_test_requested)
+        self.settings_page.audio_settings_changed.connect(self.audio.refresh_settings)
         self.result_page.online_enhance_requested.connect(self._on_online_enhance_requested)
         self.result_page.online_cancel_requested.connect(self._on_online_cancel_requested)
         self.result_page.set_online_available(self._online_ready())
@@ -195,6 +199,16 @@ class MainWindow(QMainWindow):
     def switch_to(self, index: int) -> None:
         if not 0 <= index < self.stack.count():
             return
+        # 切页即停止朗读，保证同一时刻只有一处出声
+        for attr in ("result_page", "learning_page"):
+            page = getattr(self, attr, None)
+            if page is not None:
+                for view_attr in ("basics_view", "reader_view"):
+                    view = getattr(page, view_attr, None)
+                    if view is not None:
+                        view.stop_speech()
+                if hasattr(page, "stop_speech"):
+                    page.stop_speech()
         self.stack.setCurrentIndex(index)
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
@@ -340,3 +354,13 @@ class MainWindow(QMainWindow):
             self._online_test_worker = None
         if worker is not None:
             worker.deleteLater()
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        self._cancel_online_worker()
+        self.audio.close()
+        super().closeEvent(event)
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        self._cancel_online_worker()
+        self.audio.close()
+        super().closeEvent(event)

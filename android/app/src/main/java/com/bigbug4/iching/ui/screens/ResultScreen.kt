@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -107,6 +109,13 @@ fun ResultScreen(vm: AppViewModel) {
                         text = if (vm.resultRecordId != null) "已保存 · 可随时在历史中回看" else "尚未保存",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { vm.toggleReadingSpeech() }) {
+                    Icon(
+                        imageVector = if (vm.audio.speaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = if (vm.audio.speaking) "停止朗读" else "朗读解读",
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }

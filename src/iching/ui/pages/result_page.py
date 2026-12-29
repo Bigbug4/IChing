@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
 from ...core.models import Reading
 from ...services.app_service import CATEGORY_ORDER, FOOTER_TEXT, AppService
 from ...services.online import EnhanceOutcome, ONLINE_NOTICE
+from ...services.speech_script import speech_script_for_reading
+from ..audio.audio_manager import AudioManager
 from ..widgets.hexagram_view import HexagramDiagram, HexagramGlyph
 
 
@@ -55,14 +57,21 @@ class ResultPage(QWidget):
     online_enhance_requested = Signal()
     online_cancel_requested = Signal()
 
-    def __init__(self, service: AppService, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        service: AppService,
+        parent: Optional[QWidget] = None,
+        audio: Optional[AudioManager] = None,
+    ) -> None:
         super().__init__(parent)
         self.service = service
+        self.audio = audio
         self._reading: Optional[Reading] = None
         self._record_id: Optional[str] = None
         self._favorite = False
         self._online_available = False
         self._online_running = False
+        self._speaking = False
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -110,9 +119,14 @@ class ResultPage(QWidget):
         self.online_cancel_button.setObjectName("onlineCancelButton")
         self.online_cancel_button.clicked.connect(self.online_cancel_requested.emit)
         self.online_cancel_button.hide()
+        self.speak_button = QPushButton("朗读解读", self)
+        self.speak_button.setObjectName("speakButton")
+        self.speak_button.setToolTip("朗读当前分类的解读文本；再次点击或切换页面即停止")
+        self.speak_button.clicked.connect(self.toggle_speech)
         self.status_label = QLabel("", self)
         self.status_label.setObjectName("StatusLabel")
         self.status_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        action_row.addWidget(self.speak_button)
         action_row.addWidget(self.save_button)
         action_row.addWidget(self.favorite_button)
         action_row.addWidget(self.export_button)
@@ -248,8 +262,33 @@ class ResultPage(QWidget):
     def set_status(self, text: str) -> None:
         self.status_label.setText(text)
 
+    def stop_speech(self) -> None:
+        """停止朗读并恢复按钮文案。"""
+        if self.audio is not None:
+            self.audio.stop_speech()
+        self._speaking = False
+        self.speak_button.setText("朗读解读")
+
+    def toggle_speech(self) -> None:
+        if self._speaking:
+            self.stop_speech()
+            return
+        if self._reading is None or self.audio is None:
+            return
+        category = self.category_combo.currentData() or "general"
+        reading = self.service.with_category(self._reading, str(category))
+        script = speech_script_for_reading(reading)
+        if not self.audio.speak_script(script):
+            self.set_status(self.audio.last_error or "当前系统不支持朗读")
+            self.stop_speech()
+            return
+        self._speaking = True
+        self.speak_button.setText("停止朗读")
+        self.set_status("正在朗读解读（可随时点击停止）")
+
     def clear(self) -> None:
         """清空展示区（历史列表无选中项时调用）。"""
+        self.stop_speech()
         self._reading = None
         self.set_record_state(None, False)
         self.clear_online_section()
@@ -265,7 +304,7 @@ class ResultPage(QWidget):
 
     def set_action_visible(self, visible: bool) -> None:
         self.title_label.setVisible(visible)
-        for widget in (self.back_button, self.save_button, self.favorite_button,
+        for widget in (self.back_button, self.speak_button, self.save_button, self.favorite_button,
                        self.export_button, self.learn_button, self.online_button,
                        self.online_cancel_button, self.status_label):
             widget.setVisible(visible)
@@ -277,6 +316,7 @@ class ResultPage(QWidget):
         self.left_frame.setFixedWidth(195 if compact else 240)
 
     def set_reading(self, reading: Reading, record_id: Optional[str] = None, favorite: bool = False) -> None:
+        self.stop_speech()
         self._reading = reading
         self.set_record_state(record_id, favorite)
         self.clear_online_section()
@@ -354,6 +394,7 @@ class ResultPage(QWidget):
             self.text_layout.addWidget(_section_label(line_text + mark, self.text_card, "lineText"))
 
     def _on_category_changed(self) -> None:
+        self.stop_speech()
         if self._reading is None:
             return
         category = self.category_combo.currentData() or "general"

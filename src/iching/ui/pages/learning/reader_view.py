@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
 
 from ....core.models import Hexagram
 from ....services.learning import HexagramDetail, LearningService, LEARNING_DISCLAIMER
+from ....services.speech_script import speech_script_for_learning_detail
+from ...audio.audio_manager import AudioManager
 from ...widgets.hexagram_view import HexagramGlyph
 
 FIELDS = (("all", "全部"), ("name", "卦名"), ("number", "卦序"),
@@ -45,10 +47,18 @@ class ReaderView(QWidget):
 
     open_hexagram = Signal(str)
 
-    def __init__(self, service: LearningService, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        service: LearningService,
+        parent: Optional[QWidget] = None,
+        audio: Optional[AudioManager] = None,
+    ) -> None:
         super().__init__(parent)
         self.service = service
+        self.audio = audio
         self._current_key: Optional[str] = None
+        self._current_detail: Optional[HexagramDetail] = None
+        self._speaking = False
         self.detail_host: Optional[QWidget] = None
         self._build_ui()
         self.refresh()
@@ -63,6 +73,15 @@ class ReaderView(QWidget):
         notice.setObjectName("FooterDisclaimer")
         notice.setWordWrap(True)
         root.addWidget(notice)
+
+        toolbar = QHBoxLayout()
+        self.speak_button = QPushButton("朗读本卦", self)
+        self.speak_button.setObjectName("learningSpeakButton")
+        self.speak_button.setEnabled(False)
+        self.speak_button.clicked.connect(self.toggle_speech)
+        toolbar.addWidget(self.speak_button)
+        toolbar.addStretch(1)
+        root.addLayout(toolbar)
 
         body = QHBoxLayout()
         body.setSpacing(12)
@@ -144,11 +163,34 @@ class ReaderView(QWidget):
         if key and key != self._current_key:
             self._load_detail(key, mark_read=True)
 
+    def stop_speech(self) -> None:
+        if self.audio is not None:
+            self.audio.stop_speech()
+        self._speaking = False
+        self.speak_button.setText("朗读本卦")
+
+    def toggle_speech(self) -> None:
+        if self._speaking:
+            self.stop_speech()
+            return
+        if self._current_detail is None or self.audio is None:
+            return
+        script = speech_script_for_learning_detail(self._current_detail)
+        if not self.audio.speak_script(script):
+            self.stop_speech()
+            return
+        self._speaking = True
+        self.speak_button.setText("停止朗读")
+
     def _clear_detail(self) -> None:
+        self.stop_speech()
+        self._current_detail = None
+        self.speak_button.setEnabled(False)
         self.detail_host = None
         self.detail_scroll.setWidget(None)
 
     def _load_detail(self, key: str, mark_read: bool = False) -> None:
+        self.stop_speech()
         self._current_key = key
         detail = self.service.detail(key, mark_read=mark_read)
         self._render_detail(detail)
@@ -156,6 +198,8 @@ class ReaderView(QWidget):
 
     def _render_detail(self, detail: HexagramDetail) -> None:
         """每次构造全新内容面板：交给 QScrollArea 后旧面板由 Qt 释放，避免布局状态残留。"""
+        self._current_detail = detail
+        self.speak_button.setEnabled(self.audio is not None)
         h = detail.hexagram
         host = QWidget(self.detail_scroll)
         layout = QVBoxLayout(host)

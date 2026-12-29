@@ -39,8 +39,8 @@ android {
         applicationId = "com.bigbug4.iching"
         minSdk = 28
         targetSdk = 36
-        versionCode = 400
-        versionName = "0.4.0"
+        versionCode = 500
+        versionName = "0.5.0"
 
         ndk {
             // 真机 ARM64 + 模拟器 x86_64；Release 可用 -Piching.abiFilters=arm64-v8a 仅保留真机 ABI

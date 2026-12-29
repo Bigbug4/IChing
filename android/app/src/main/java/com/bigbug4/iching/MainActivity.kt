@@ -61,15 +61,28 @@ import com.bigbug4.iching.ui.screens.SettingsScreen
 import com.bigbug4.iching.ui.theme.IChingTheme
 
 class MainActivity : ComponentActivity() {
+    private var appVm: AppViewModel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             IChingTheme(darkTheme = isSystemInDarkTheme()) {
                 val vm: AppViewModel = viewModel()
+                appVm = vm
                 AppRoot(vm)
             }
         }
+    }
+
+    override fun onPause() {
+        appVm?.audio?.stopAll()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        appVm?.audio?.stopAll()
+        super.onStop()
     }
 }
 
@@ -99,6 +112,7 @@ fun AppRoot(vm: AppViewModel) {
                 reading = vm.pendingAnimation!!,
                 onFinished = vm::finishAnimation,
                 onSkip = vm::finishAnimation,
+                audio = vm.audio,
             )
             vm.reading != null -> ResultScreen(vm)
             else -> MainScaffold(vm)

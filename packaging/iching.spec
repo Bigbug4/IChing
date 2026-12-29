@@ -12,6 +12,7 @@ SRC = ROOT / "src"
 DATA_ROOT = SRC / "iching" / "data"
 RES_ROOT = DATA_ROOT / "resources"
 ICON = SRC / "iching" / "ui" / "resources" / "iching.ico"
+AUDIO_ROOT = SRC / "iching" / "ui" / "resources" / "audio"
 
 datas = []
 for file_path in sorted(RES_ROOT.rglob("*")):
@@ -19,6 +20,8 @@ for file_path in sorted(RES_ROOT.rglob("*")):
         rel = file_path.relative_to(DATA_ROOT)
         datas.append((str(file_path), str(Path("iching/data") / rel.parent)))
 datas.append((str(ICON), "iching/ui/resources"))
+for file_path in sorted(AUDIO_ROOT.glob("*.wav")):
+    datas.append((str(file_path), "iching/ui/resources/audio"))
 
 a = Analysis(
     [str(ROOT / "packaging" / "entry.py")],
@@ -44,6 +47,8 @@ a = Analysis(
         "iching.services.secrets_store",
         "iching.services.settings",
         "iching.services.snapshot",
+        "iching.services.speech_script",
+        "iching.ui.audio.audio_manager",
         "iching.ui.main_window",
         "iching.ui.theme",
         "iching.ui.pages.cast_page",
@@ -59,6 +64,7 @@ a = Analysis(
         "iching.ui.widgets.hexagram_view",
         "iching.ui.widgets.online_worker",
         "iching.ui.widgets.casting_animation",
+        "PySide6.QtMultimedia",
     ],
     hookspath=[],
     hooksconfig={},

@@ -17,12 +17,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'IChing Desktop'),
             StringStruct('FileDescription', '易经占卜 · 文化学习与自我反思'),
-            StringStruct('FileVersion', '0.3.1.0'),
+            StringStruct('FileVersion', '0.5.0.0'),
             StringStruct('InternalName', 'IChing'),
             StringStruct('LegalCopyright', '仅供文化学习与娱乐参考'),
             StringStruct('OriginalFilename', 'IChing.exe'),
             StringStruct('ProductName', '易经占卜'),
-            StringStruct('ProductVersion', '0.3.1.0')
+            StringStruct('ProductVersion', '0.5.0.0')
           ]
         )
       ]

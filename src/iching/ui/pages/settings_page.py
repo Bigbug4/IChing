@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -37,6 +38,8 @@ from ...services.learning import LearningService
 from ...services.online import PRIVACY_NOTICE, OnlineConfig, OnlineEnhancer
 from ...services.secrets_store import SecretStore, SecretStoreError, mask_secret
 from ...services.settings import SettingsService
+from ...services.speech_script import speech_preview_script
+from ..audio.audio_manager import AudioManager, describe_audio_state
 
 
 class SettingsPage(QWidget):
@@ -45,6 +48,7 @@ class SettingsPage(QWidget):
     defaults_changed = Signal()
     online_settings_changed = Signal()
     online_test_requested = Signal()
+    audio_settings_changed = Signal()
 
     def __init__(
         self,
@@ -56,6 +60,7 @@ class SettingsPage(QWidget):
         *,
         secrets: Optional[SecretStore] = None,
         online_enhancer: Optional[OnlineEnhancer] = None,
+        audio: Optional[AudioManager] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -66,6 +71,8 @@ class SettingsPage(QWidget):
         self.learning = learning
         self.secrets = secrets
         self.online_enhancer = online_enhancer
+        self.audio = audio
+        self._loading_audio = True
         self._build_ui()
         self.refresh()
 
@@ -171,6 +178,42 @@ class SettingsPage(QWidget):
         online_form.addRow("", privacy)
         layout.addWidget(online_box)
 
+        audio_box = QGroupBox("音频与朗读（本地系统语音）", content)
+        audio_form = QFormLayout(audio_box)
+        audio_form.setSpacing(8)
+        self.sound_enabled_check = QCheckBox("启用起卦动画音效", audio_box)
+        self.sound_enabled_check.setObjectName("soundEnabledCheck")
+        self.sound_enabled_check.toggled.connect(self._on_audio_changed)
+        audio_form.addRow("", self.sound_enabled_check)
+        self.sfx_volume_slider = QSlider(Qt.Orientation.Horizontal, audio_box)
+        self.sfx_volume_slider.setRange(0, 100)
+        self.sfx_volume_slider.valueChanged.connect(self._on_audio_changed)
+        audio_form.addRow("音效音量：", self.sfx_volume_slider)
+        self.speech_rate_slider = QSlider(Qt.Orientation.Horizontal, audio_box)
+        self.speech_rate_slider.setRange(60, 160)
+        self.speech_rate_slider.valueChanged.connect(self._on_audio_changed)
+        audio_form.addRow("朗读语速：", self.speech_rate_slider)
+        self.speech_voice_combo = QComboBox(audio_box)
+        self.speech_voice_combo.setObjectName("speechVoiceCombo")
+        self.speech_voice_combo.currentIndexChanged.connect(self._on_audio_changed)
+        audio_form.addRow("中文语音：", self.speech_voice_combo)
+        self.audio_state_label = QLabel("", audio_box)
+        self.audio_state_label.setObjectName("audioStateLabel")
+        self.audio_state_label.setWordWrap(True)
+        audio_form.addRow("状态：", self.audio_state_label)
+        audio_actions = QHBoxLayout()
+        self.audio_preview_button = QPushButton("试听朗读", audio_box)
+        self.audio_preview_button.setObjectName("audioPreviewButton")
+        self.audio_preview_button.clicked.connect(self._on_audio_preview)
+        audio_actions.addWidget(self.audio_preview_button)
+        audio_actions.addStretch(1)
+        audio_form.addRow("", audio_actions)
+        audio_note = QLabel("朗读仅在你点击「朗读解读 / 朗读本卦 / 朗读本页」时触发；使用 Windows 系统中文语音，不额外联网。", audio_box)
+        audio_note.setWordWrap(True)
+        audio_note.setObjectName("FooterDisclaimer")
+        audio_form.addRow("", audio_note)
+        layout.addWidget(audio_box)
+
         data_box = QGroupBox("数据管理", content)
         data_layout = QVBoxLayout(data_box)
         self.data_info = QLabel("", data_box)
@@ -250,6 +293,46 @@ class SettingsPage(QWidget):
             if self.learning.store.corrupt_backup:
                 linfo += f"\n旧学习库已备份：{self.learning.store.corrupt_backup}"
             self.learning_info.setText(linfo)
+        self._refresh_audio()
+
+    def _refresh_audio(self) -> None:
+        self._loading_audio = True
+        try:
+            voices = self.audio.voice_names() if self.audio is not None else []
+            self.speech_voice_combo.clear()
+            self.speech_voice_combo.addItem("系统默认中文语音", "")
+            for voice in voices:
+                self.speech_voice_combo.addItem(voice, voice)
+            saved = self.settings.speech_voice
+            idx = self.speech_voice_combo.findData(saved)
+            self.speech_voice_combo.setCurrentIndex(idx if idx >= 0 else 0)
+            self.sound_enabled_check.setChecked(self.settings.sound_enabled)
+            self.sfx_volume_slider.setValue(round(self.settings.sfx_volume * 100))
+            self.speech_rate_slider.setValue(round(self.settings.speech_rate * 100))
+            self.audio_state_label.setText(
+                describe_audio_state(self.audio) if self.audio is not None else "音频管理器不可用，已静音"
+            )
+            self.audio_preview_button.setEnabled(self.audio is not None)
+        finally:
+            self._loading_audio = False
+
+    def _on_audio_changed(self, *_args: object) -> None:
+        if self._loading_audio:
+            return
+        self.settings.set_audio_config(
+            sound_enabled=self.sound_enabled_check.isChecked(),
+            sfx_volume=self.sfx_volume_slider.value() / 100.0,
+            speech_rate=self.speech_rate_slider.value() / 100.0,
+            speech_voice=str(self.speech_voice_combo.currentData() or ""),
+        )
+        self.audio_settings_changed.emit()
+
+    def _on_audio_preview(self) -> None:
+        if self.audio is None:
+            return
+        self.audio.stop_speech()
+        if not self.audio.speak_script(speech_preview_script()):
+            self.audio_state_label.setText(self.audio.last_error or "朗读不可用")
 
     @staticmethod
     def _select_by_data(combo, value: str) -> None:

@@ -355,3 +355,87 @@ def test_online_enhance_degrades_without_network_when_disabled_or_misconfigured(
     assert result["ok"] and result["data"]["error_code"] == "no_key"
     assert "api_key" not in json.dumps(result)
     assert call("online_enhance", {"reading": "bad"})["error"]["code"] == "invalid_argument"
+
+
+def test_audio_settings_and_speech_scripts() -> None:
+    initial = call("settings_get")["data"]
+    assert initial["sound_enabled"] is True
+    assert initial["sfx_volume"] == 0.7
+    assert initial["speech_rate"] == 1.0
+
+    updated = call(
+        "settings_set",
+        {
+            "sound_enabled": False,
+            "sfx_volume": 0.4,
+            "speech_rate": 1.2,
+            "speech_voice": "Test Voice",
+        },
+    )
+    assert updated["ok"] and updated["data"]["sound_enabled"] is False
+    assert updated["data"]["sfx_volume"] == 0.4
+    assert updated["data"]["speech_rate"] == 1.2
+    assert updated["data"]["speech_voice"] == "Test Voice"
+    assert call("settings_set", {"sound_enabled": "maybe"})["error"]["code"] == "invalid_argument"
+
+    reading = call("cast", {"seed_text": "42"})["data"]["reading"]
+    saved = call("history_save", {"reading": reading})["data"]
+    script = call("speech_reading", {"id": saved["id"], "category": "career"})["data"]
+    assert script["title"] == "第26卦 山天大畜"
+    assert any(item["id"] == "analysis" for item in script["segments"])
+
+    by_snapshot = call("speech_reading", {"reading": reading})["data"]
+    assert by_snapshot["title"] == "第26卦 山天大畜"
+    assert call("speech_reading", {"id": "missing"})["error"]["code"] == "not_found"
+    assert call("speech_reading", {})["error"]["code"] == "invalid_argument"
+
+    detail = call("speech_learning_detail", {"key": "111111"})["data"]
+    assert detail["title"] == "第1卦 乾为天"
+    assert any(item["id"] == "lines_1" for item in detail["segments"])
+    assert call("speech_learning_detail", {"key": "bad"})["ok"] is False
+
+    basics = call("speech_basics")["data"]
+    assert basics["title"] == "易经基础入门" and len(basics["segments"]) == 5
+    assert "试听" in call("speech_preview")["data"]["segments"][0]["label"]
+
+
+def test_audio_settings_and_speech_scripts() -> None:
+    initial = call("settings_get")["data"]
+    assert initial["sound_enabled"] is True
+    assert initial["sfx_volume"] == 0.7
+    assert initial["speech_rate"] == 1.0
+
+    updated = call(
+        "settings_set",
+        {
+            "sound_enabled": False,
+            "sfx_volume": 0.4,
+            "speech_rate": 1.2,
+            "speech_voice": "Test Voice",
+        },
+    )
+    assert updated["ok"] and updated["data"]["sound_enabled"] is False
+    assert updated["data"]["sfx_volume"] == 0.4
+    assert updated["data"]["speech_rate"] == 1.2
+    assert updated["data"]["speech_voice"] == "Test Voice"
+    assert call("settings_set", {"sound_enabled": "maybe"})["error"]["code"] == "invalid_argument"
+
+    reading = call("cast", {"seed_text": "42"})["data"]["reading"]
+    saved = call("history_save", {"reading": reading})["data"]
+    script = call("speech_reading", {"id": saved["id"], "category": "career"})["data"]
+    assert script["title"] == "第26卦 山天大畜"
+    assert any(item["id"] == "analysis" for item in script["segments"])
+
+    by_snapshot = call("speech_reading", {"reading": reading})["data"]
+    assert by_snapshot["title"] == "第26卦 山天大畜"
+    assert call("speech_reading", {"id": "missing"})["error"]["code"] == "not_found"
+    assert call("speech_reading", {})["error"]["code"] == "invalid_argument"
+
+    detail = call("speech_learning_detail", {"key": "111111"})["data"]
+    assert detail["title"] == "第1卦 乾为天"
+    assert any(item["id"] == "lines_1" for item in detail["segments"])
+    assert call("speech_learning_detail", {"key": "bad"})["ok"] is False
+
+    basics = call("speech_basics")["data"]
+    assert basics["title"] == "易经基础入门" and len(basics["segments"]) == 5
+    assert "试听" in call("speech_preview")["data"]["segments"][0]["label"]

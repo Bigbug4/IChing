@@ -26,6 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +55,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bigbug4.iching.AppViewModel
 import com.bigbug4.iching.LearningTab
@@ -74,7 +80,14 @@ private val SEARCH_FIELDS = listOf(
 
 @Composable
 fun LearningScreen(vm: AppViewModel) {
-    val lvm: LearningViewModel = viewModel()
+    val app = LocalContext.current.applicationContext as Application
+    val lvm: LearningViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                LearningViewModel(app, vm.audio) as T
+        },
+    )
     val boot = vm.boot
 
     LaunchedEffect(lvm.message) {
@@ -91,17 +104,31 @@ fun LearningScreen(vm: AppViewModel) {
             LearningDetailScreen(lvm = lvm, detail = detail)
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-                    Text(
-                        text = "易经学习",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = "文化学习参考 · 非占卜结论 · 与占卜记录相互独立",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "易经学习",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = "文化学习参考 · 非占卜结论 · 与占卜记录相互独立",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (lvm.tab == LearningTab.BASICS) {
+                        IconButton(onClick = { lvm.toggleBasicsSpeech() }) {
+                            Icon(
+                                imageVector = if (lvm.audio.speaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = if (lvm.audio.speaking) "停止朗读" else "朗读本页",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
                 PrimaryTabRow(
                     selectedTabIndex = lvm.tab.ordinal,

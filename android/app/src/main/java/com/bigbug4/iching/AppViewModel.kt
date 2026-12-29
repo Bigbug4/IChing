@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.bigbug4.iching.audio.AudioManager
 import com.bigbug4.iching.bridge.BridgeException
 import com.bigbug4.iching.bridge.IChingRepository
 import com.bigbug4.iching.model.BootstrapInfo
@@ -30,6 +31,7 @@ enum class AppTab(val label: String) {
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("iching_prefs", Context.MODE_PRIVATE)
+    val audio = AudioManager(application)
 
     var booting by mutableStateOf(true)
     var bootError by mutableStateOf<String?>(null)
@@ -85,6 +87,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val info = IChingRepository.bootstrap(getApplication())
                 boot = info
+                audio.applySettings(info.settings)
                 disclaimerAccepted = info.settings.disclaimerAccepted
                 refreshHistoryInternal()
             } catch (exc: Throwable) {
@@ -112,6 +115,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(next: AppTab) {
+        audio.stopAll()
         tab = next
         if (next == AppTab.HISTORY || next == AppTab.FAVORITES) refreshHistory()
     }
@@ -193,6 +197,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeResult() {
+        audio.stopAll()
         reading = null
         resultRecordId = null
         resultFavorite = false
@@ -478,5 +483,67 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun clearOnlineResult() {
         onlineResult = null
         onlineError = null
+    }
+
+    // --------------------------------------------------------------------- //
+    // 音频与朗读（朗读只由用户点击触发；与页面生命周期绑定）
+    // --------------------------------------------------------------------- //
+
+    fun toggleReadingSpeech() {
+        if (audio.speaking) {
+            audio.stopSpeech()
+            return
+        }
+        val current = reading ?: return
+        viewModelScope.launch {
+            try {
+                val script = IChingRepository.speechReading(getApplication(), current.raw)
+                if (!audio.speak(script)) {
+                    message = audio.lastError ?: "当前设备无法朗读"
+                }
+            } catch (exc: Throwable) {
+                message = "朗读准备失败：${errorText(exc)}"
+            }
+        }
+    }
+
+    fun stopSpeech() {
+        audio.stopSpeech()
+    }
+
+    fun updateAudioSettings(soundEnabled: Boolean, sfxVolume: Double, speechRate: Double) {
+        viewModelScope.launch {
+            try {
+                val updated = IChingRepository.updateSettings(
+                    getApplication(),
+                    soundEnabled = soundEnabled,
+                    sfxVolume = sfxVolume,
+                    speechRate = speechRate,
+                )
+                boot = boot?.copy(settings = updated)
+                audio.applySettings(updated)
+                message = "音频设置已保存"
+            } catch (exc: Throwable) {
+                message = "保存音频设置失败：${errorText(exc)}"
+            }
+        }
+    }
+
+    fun previewSpeech() {
+        viewModelScope.launch {
+            try {
+                val script = IChingRepository.speechPreview(getApplication())
+                if (!audio.speak(script)) {
+                    message = audio.lastError ?: "当前设备无法朗读"
+                }
+            } catch (exc: Throwable) {
+                message = "试听失败：${errorText(exc)}"
+            }
+        }
+    }
+
+    override fun onCleared() {
+        audio.shutdown()
+        super.onCleared()
     }
 }

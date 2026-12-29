@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.bigbug4.iching.audio.soundEvents
 import org.junit.Test
 
 /** JVM 单测：桥接 DTO 解析与卦象 key 转换（不依赖设备与 Python）。 */
@@ -196,5 +197,31 @@ class ModelParsingTest {
         assertEquals("文化学习参考", basics.disclaimer)
         assertEquals("一、阴阳与爻", basics.sections.single().title)
         assertEquals(2, basics.sections.single().paragraphs.size)
+    }
+
+    @Test
+    fun parseSpeechScript_and_audioTimeline_matchDesktop() {
+        val script = parseSpeechScript(
+            JSONObject(
+                """{"title": "第26卦 山天大畜", "segments": [
+                   {"id": "summary", "label": "本卦概要", "text": "第26卦 山天大畜"},
+                   {"id": "judgment", "label": "卦辞", "text": "利贞"}]}""",
+            ),
+        )
+        assertEquals("第26卦 山天大畜", script.title)
+        assertEquals(2, script.segments.size)
+        assertEquals("第26卦 山天大畜 利贞", script.plainText)
+        assertTrue(parseSettings(JSONObject("""{"sound_enabled": false, "sfx_volume": 0.4, "speech_rate": 1.2}""")).run {
+            !soundEnabled && sfxVolume == 0.4 && speechRate == 1.2
+        })
+
+        val events = soundEvents(listOf(7, 7, 7, 8, 8, 7))
+        assertEquals(14, events.size)
+        assertEquals(0, events.first().offsetMs)
+        assertEquals("intro", events.first().name)
+        assertEquals(9480, events.last().offsetMs)
+        assertEquals("complete", events.last().name)
+        assertTrue(events.none { it.name == "line_moving" })
+        assertTrue(soundEvents(listOf(9, 7, 7, 8, 8, 7)).any { it.name == "line_moving" })
     }
 }

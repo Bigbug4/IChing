@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ....services.learning import LearningService
+from ...audio.audio_manager import AudioManager
 from .basics_view import BasicsView
 from .quiz_view import QuizView
 from .reader_view import ReaderView
@@ -27,13 +28,18 @@ SUB_PAGES = ("基础入门", "六十四卦阅读器", "卦象关系图谱", "练
 class LearningPage(QWidget):
     """正交学习入口：只读内容包与学习库，不调用起卦/规则/解读。"""
 
-    def __init__(self, service: LearningService, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        service: LearningService,
+        parent: Optional[QWidget] = None,
+        audio: Optional[AudioManager] = None,
+    ) -> None:
         super().__init__(parent)
         self.service = service
-        self._build_ui()
+        self._build_ui(audio)
         self.switch_sub_page(0)
 
-    def _build_ui(self) -> None:
+    def _build_ui(self, audio: Optional[AudioManager]) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
@@ -56,8 +62,8 @@ class LearningPage(QWidget):
         root.addWidget(nav)
 
         self.stack = QStackedWidget(self)
-        self.basics_view = BasicsView(self.stack)
-        self.reader_view = ReaderView(self.service, self.stack)
+        self.basics_view = BasicsView(self.stack, audio=audio)
+        self.reader_view = ReaderView(self.service, self.stack, audio=audio)
         self.relations_view = RelationsView(self.service, self.stack)
         self.quiz_view = QuizView(self.service, self.stack)
         for view in (self.basics_view, self.reader_view, self.relations_view, self.quiz_view):
@@ -70,6 +76,8 @@ class LearningPage(QWidget):
     def switch_sub_page(self, index: int) -> None:
         if not 0 <= index < self.stack.count():
             return
+        self.basics_view.stop_speech()
+        self.reader_view.stop_speech()
         self.stack.setCurrentIndex(index)
         for i, btn in enumerate(self.sub_buttons):
             btn.setChecked(i == index)

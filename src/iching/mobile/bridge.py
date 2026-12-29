@@ -36,8 +36,14 @@ from ..services.learning import (
 from ..services.quiz_generator import QUESTION_KINDS, Question
 from ..services.settings import SettingsService
 from ..services.snapshot import reading_to_snapshot, snapshot_to_reading
+from ..services.speech_script import (
+    speech_preview_script,
+    speech_script_for_basics,
+    speech_script_for_learning_detail,
+    speech_script_for_reading,
+)
 
-BRIDGE_VERSION = "0.3.0"
+BRIDGE_VERSION = "0.4.0"
 
 _METHODS: dict[str, Callable[[dict[str, Any]], Any]] = {}
 
@@ -143,6 +149,10 @@ def _settings_payload(settings: SettingsService) -> dict[str, Any]:
         "online_endpoint": settings.online_endpoint,
         "online_model": settings.online_model,
         "online_total_timeout": settings.online_total_timeout,
+        "sound_enabled": settings.sound_enabled,
+        "sfx_volume": settings.sfx_volume,
+        "speech_rate": settings.speech_rate,
+        "speech_voice": settings.speech_voice,
     }
 
 
@@ -348,6 +358,27 @@ def _settings_set(payload: dict[str, Any]) -> dict[str, Any]:
             model=str(payload.get("online_model", settings.online_model)),
             total_timeout=float(payload.get("online_total_timeout", settings.online_total_timeout)),
         )
+    if any(k in payload for k in ("sound_enabled", "sfx_volume", "speech_rate", "speech_voice")):
+        sound_raw = payload.get("sound_enabled")
+        sound: bool | None = None
+        if sound_raw is not None:
+            if isinstance(sound_raw, bool):
+                sound = sound_raw
+            elif str(sound_raw).strip().lower() in ("true", "1", "yes"):
+                sound = True
+            elif str(sound_raw).strip().lower() in ("false", "0", "no"):
+                sound = False
+            else:
+                raise BridgeError("invalid_argument", "sound_enabled 必须为布尔值")
+        try:
+            settings.set_audio_config(
+                sound_enabled=sound,
+                sfx_volume=payload.get("sfx_volume"),
+                speech_rate=payload.get("speech_rate"),
+                speech_voice=payload.get("speech_voice"),
+            )
+        except (TypeError, ValueError) as exc:
+            raise BridgeError("invalid_argument", f"音频配置无效: {exc}") from exc
     return _settings_payload(settings)
 
 
@@ -363,6 +394,53 @@ def _accept_disclaimer(payload: dict[str, Any]) -> dict[str, Any]:
 def _ping(payload: dict[str, Any]) -> dict[str, Any]:
     del payload
     return {"pong": True, "bridge_version": BRIDGE_VERSION}
+
+
+# --------------------------------------------------------------------------- #
+# 音频朗读稿（只读文本；播放由各平台音频层负责）
+# --------------------------------------------------------------------------- #
+
+@_method("speech_reading")
+def _speech_reading(payload: dict[str, Any]) -> dict[str, Any]:
+    service, history, _ = _ctx.require()
+    record_id = payload.get("id")
+    if record_id:
+        reading = history.get_reading(str(record_id))
+        if reading is None:
+            raise BridgeError("not_found", "历史记录不存在")
+    elif "reading" in payload:
+        try:
+            reading = snapshot_to_reading(payload["reading"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise BridgeError("invalid_argument", f"Reading 快照无效: {exc}") from exc
+    else:
+        raise BridgeError("invalid_argument", "speech_reading 需要 id 或 reading 快照")
+    category = payload.get("category")
+    analysis = service.with_category(reading, str(category)).analysis if category else None
+    return speech_script_for_reading(reading, analysis)
+
+
+@_method("speech_learning_detail")
+def _speech_learning_detail(payload: dict[str, Any]) -> dict[str, Any]:
+    learning = _ctx.require_learning()
+    key = str(payload.get("key") or "").strip()
+    if not key:
+        raise BridgeError("invalid_argument", "speech_learning_detail 需要 key")
+    return speech_script_for_learning_detail(learning.detail(key, mark_read=False))
+
+
+@_method("speech_basics")
+def _speech_basics(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    _ctx.require_learning()
+    return speech_script_for_basics()
+
+
+@_method("speech_preview")
+def _speech_preview(payload: dict[str, Any]) -> dict[str, Any]:
+    del payload
+    _ctx.require()
+    return speech_preview_script()
 
 
 # --------------------------------------------------------------------------- #

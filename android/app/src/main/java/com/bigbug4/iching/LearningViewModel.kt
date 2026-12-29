@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigbug4.iching.bridge.BridgeException
+import com.bigbug4.iching.audio.AudioManager
 import com.bigbug4.iching.bridge.IChingRepository
 import com.bigbug4.iching.model.AnswerResult
 import com.bigbug4.iching.model.ExportFile
@@ -29,7 +30,10 @@ enum class LearningTab(val label: String) {
 }
 
 /** 学习模块状态：与占卜主线（AppViewModel）完全独立，互不共享解读状态。 */
-class LearningViewModel(application: Application) : AndroidViewModel(application) {
+class LearningViewModel(
+    application: Application,
+    val audio: AudioManager,
+) : AndroidViewModel(application) {
 
     private val app: Application get() = getApplication()
     private val context get() = getApplication<Application>()
@@ -82,6 +86,7 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectTab(next: LearningTab) {
+        audio.stopSpeech()
         tab = next
         when (next) {
             LearningTab.BASICS -> if (basics == null) loadBasics()
@@ -154,6 +159,7 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openDetail(hexKey: String) {
+        audio.stopSpeech()
         if (detailLoading) return
         viewModelScope.launch {
             detailLoading = true
@@ -168,6 +174,7 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun closeDetail() {
+        audio.stopSpeech()
         detail = null
         loadSearch()
         loadStats()
@@ -407,6 +414,45 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
                 if (relationsLoaded) loadRelations(relationKey)
             } catch (exc: Throwable) {
                 message = "清空学习数据失败：${errorText(exc)}"
+            }
+        }
+    }
+
+    // --------------------------------------------------------------------- //
+    // 朗读（入门与 64 卦详情；仅用户点击触发，切页即停止）
+    // --------------------------------------------------------------------- //
+
+    fun stopSpeech() {
+        audio.stopSpeech()
+    }
+
+    fun toggleBasicsSpeech() {
+        if (audio.speaking) {
+            audio.stopSpeech()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val script = IChingRepository.speechBasics(app)
+                if (!audio.speak(script)) message = audio.lastError ?: "当前设备无法朗读"
+            } catch (exc: Throwable) {
+                message = "朗读准备失败：${errorText(exc)}"
+            }
+        }
+    }
+
+    fun toggleDetailSpeech() {
+        if (audio.speaking) {
+            audio.stopSpeech()
+            return
+        }
+        val current = detail ?: return
+        viewModelScope.launch {
+            try {
+                val script = IChingRepository.speechLearningDetail(app, current.hexagram.key)
+                if (!audio.speak(script)) message = audio.lastError ?: "当前设备无法朗读"
+            } catch (exc: Throwable) {
+                message = "朗读准备失败：${errorText(exc)}"
             }
         }
     }

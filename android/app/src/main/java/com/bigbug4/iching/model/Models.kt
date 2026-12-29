@@ -16,6 +16,10 @@ data class SettingsInfo(
     val onlineEndpoint: String = "",
     val onlineModel: String = "",
     val onlineTotalTimeout: Double = 20.0,
+    val soundEnabled: Boolean = true,
+    val sfxVolume: Double = 0.7,
+    val speechRate: Double = 1.0,
+    val speechVoice: String = "",
 )
 
 data class BootstrapInfo(
@@ -177,6 +181,10 @@ fun parseSettings(json: JSONObject): SettingsInfo = SettingsInfo(
     onlineEndpoint = json.text("online_endpoint"),
     onlineModel = json.text("online_model"),
     onlineTotalTimeout = json.optDouble("online_total_timeout", 20.0),
+    soundEnabled = json.optBoolean("sound_enabled", true),
+    sfxVolume = json.optDouble("sfx_volume", 0.7),
+    speechRate = json.optDouble("speech_rate", 1.0),
+    speechVoice = json.optString("speech_voice", ""),
 )
 
 fun parseBootstrap(json: JSONObject): BootstrapInfo = BootstrapInfo(

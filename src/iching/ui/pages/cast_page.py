@@ -29,6 +29,7 @@ from ...services.app_service import (
     AppService,
     CastRequest,
 )
+from ..audio.audio_manager import AudioManager
 from ..widgets.casting_animation import CastingAnimationDialog
 
 LINE_NAMES = ("初爻", "二爻", "三爻", "四爻", "五爻", "上爻")
@@ -45,9 +46,15 @@ class CastPage(QWidget):
 
     casted = Signal(object)
 
-    def __init__(self, service: AppService, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        service: AppService,
+        parent: Optional[QWidget] = None,
+        audio: Optional[AudioManager] = None,
+    ) -> None:
         super().__init__(parent)
         self.service = service
+        self.audio = audio
         self._last_reading: Optional[Reading] = None
         default_anim = os.environ.get("ICHING_DISABLE_ANIMATION", "").lower() not in ("1", "true", "yes")
         self.animation_enabled = default_anim
@@ -153,7 +160,7 @@ class CastPage(QWidget):
             self.error_label.setText(str(exc))
             return
         if self.animation_enabled and self.animation_check.isChecked():
-            dialog = CastingAnimationDialog(reading, parent=self.window())
+            dialog = CastingAnimationDialog(reading, parent=self.window(), audio=self.audio)
             dialog.exec()
         self._last_reading = reading
         self._render_lines(reading)

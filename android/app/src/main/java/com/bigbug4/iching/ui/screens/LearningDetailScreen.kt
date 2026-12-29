@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -88,6 +90,13 @@ fun LearningDetailScreen(lvm: LearningViewModel, detail: LearningDetail) {
                     text = "${h.upper}上${h.lower}下 · ${h.key} · 已读 ${detail.readCount} 次",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { lvm.toggleDetailSpeech() }) {
+                Icon(
+                    imageVector = if (lvm.audio.speaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = if (lvm.audio.speaking) "停止朗读" else "朗读本卦",
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
             IconButton(onClick = { lvm.toggleBookmark() }) {

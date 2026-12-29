@@ -26,6 +26,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from ...core.models import LineValue, Reading
+from ..audio.audio_manager import AudioManager
 from ..theme import APP_FONT_FAMILY
 
 # 节奏放慢：每爻 1.45s（翻转约 0.78s + 落定展示约 0.67s），
@@ -68,10 +69,18 @@ def _coin_faces(value: LineValue) -> tuple[int, int, int]:
 class CastingAnimationDialog(QDialog):
     """六爻成卦动画对话框；exec() 结束后由调用方展示结果页。"""
 
-    def __init__(self, reading: Reading, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        reading: Reading,
+        parent: Optional[QWidget] = None,
+        audio: Optional[AudioManager] = None,
+    ) -> None:
         super().__init__(parent)
         self.reading = reading
         self.coins_mode = reading.casting.method == "coins3"
+        self._audio = audio
+        self._sound_events: list[tuple[int, str]] = []
+        self._sound_index = 0
         self._timer = QTimer(self)
         self._timer.setInterval(16)
         self._timer.timeout.connect(self._tick)
@@ -116,14 +125,24 @@ class CastingAnimationDialog(QDialog):
     # ---- 公开接口（测试与调用方） ----
 
     def start(self) -> None:
+        self._sound_events = (
+            self._audio.play_timeline([int(v) for v in self.reading.casting.lines])
+            if self._audio is not None else []
+        )
+        self._sound_index = 0
         self._clock.start()
         self._timer.start()
         self.update()
 
     def skip(self) -> None:
-        """立即结束并接受（终止定时器，状态保持为当前 Reading）。"""
+        """立即结束并接受（终止定时器与音效，状态保持为当前 Reading）。"""
         self._timer.stop()
         self.accept()
+
+    def done(self, result: int) -> None:  # noqa: N802
+        if self._audio is not None:
+            self._audio.stop_sounds()
+        super().done(result)
 
     @property
     def elapsed_ms(self) -> int:
@@ -145,6 +164,13 @@ class CastingAnimationDialog(QDialog):
     def _tick(self) -> None:
         """六爻成象后停留在终帧，等待用户主动确认；仅降低重绘频率保持动爻呼吸光效。"""
         elapsed = self._clock.elapsed()
+        if self._audio is not None and self._sound_index < len(self._sound_events):
+            while (
+                self._sound_index < len(self._sound_events)
+                and elapsed >= self._sound_events[self._sound_index][0]
+            ):
+                self._audio.play_sound(self._sound_events[self._sound_index][1])
+                self._sound_index += 1
         if elapsed >= INTRO_MS + 6 * TOSS_MS:
             if not self._finished_emitted:
                 self._finished_emitted = True

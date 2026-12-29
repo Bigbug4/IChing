@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,12 +25,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.content.Intent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.bigbug4.iching.AppViewModel
 import com.bigbug4.iching.BuildConfig
+import com.bigbug4.iching.audio.TtsStatus
 import com.bigbug4.iching.ui.components.ChipRow
 import com.bigbug4.iching.ui.components.KeyValueRow
 import com.bigbug4.iching.ui.components.SectionCard
@@ -98,6 +102,86 @@ fun SettingsScreen(vm: AppViewModel) {
                     onCheckedChange = { vm.updateAnimationEnabled(it) },
                 )
             }
+        }
+
+        SectionCard(title = "音频与朗读", subtitle = "音效默认开 · 文本朗读仅在点击朗读按钮时触发") {
+            val context = LocalContext.current
+            var sfxVolume by remember(settings.sfxVolume) { mutableStateOf(settings.sfxVolume.toFloat()) }
+            var speechRate by remember(settings.speechRate) { mutableStateOf(settings.speechRate.toFloat()) }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("起卦动画音效", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "铜钱落盘、逐爻成形与成卦终帧；跳过动画即静音",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.soundEnabled,
+                    onCheckedChange = {
+                        vm.updateAudioSettings(it, sfxVolume.toDouble(), speechRate.toDouble())
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("音效音量：${(sfxVolume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
+            Slider(value = sfxVolume, onValueChange = { sfxVolume = it }, valueRange = 0f..1f)
+            Text("朗读语速：${"%.1f".format(speechRate)}×", style = MaterialTheme.typography.bodyMedium)
+            Slider(value = speechRate, onValueChange = { speechRate = it }, valueRange = 0.6f..1.6f)
+            Spacer(Modifier.height(8.dp))
+            val ttsState = when (vm.audio.ttsStatus) {
+                TtsStatus.READY -> "中文语音已就绪（使用系统语音引擎）"
+                TtsStatus.MISSING_LANGUAGE -> "设备缺少中文语音包，朗读不可用"
+                TtsStatus.INITIALIZING -> "系统语音引擎初始化中…"
+                TtsStatus.UNAVAILABLE -> "当前设备无可用语音引擎"
+            }
+            Text(ttsState, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            vm.audio.lastError?.let { err ->
+                Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = {
+                        vm.updateAudioSettings(settings.soundEnabled, sfxVolume.toDouble(), speechRate.toDouble())
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) {
+                    Text("保存音频设置")
+                }
+                OutlinedButton(onClick = { vm.previewSpeech() }) {
+                    Text("试听朗读")
+                }
+            }
+            if (vm.audio.ttsStatus == TtsStatus.MISSING_LANGUAGE || vm.audio.ttsStatus == TtsStatus.UNAVAILABLE) {
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            context.startActivity(Intent("android.settings.TTS_SETTINGS"))
+                        } catch (_: Exception) {
+                            vm.message = "无法打开系统语音设置"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("打开系统文字转语音设置")
+                }
+            }
+            Text(
+                text = "朗读使用系统中文语音，个别引擎在联网时可能使用云端语音；未点击朗读时应用不发起网络请求。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         SectionCard(title = "数据管理", subtitle = "历史与设置仅保存在本机应用私有目录") {

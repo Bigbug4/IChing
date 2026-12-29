@@ -7,6 +7,7 @@ import configparser
 import os
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 def default_config_path() -> Path:
     """配置文件位置：%APPDATA%/IChing/config.ini（可用 ICHING_CONFIG_DIR 覆写）。"""
@@ -126,4 +127,55 @@ class SettingsService:
         self._set("online", "model", model.strip())
         self._set("online", "total_timeout", f"{float(total_timeout):.1f}")
         self._set("online", "key_ref", self.online_api_key_ref)
+        self.save()
+
+    # ---- 音频与朗读配置（音效默认开；文本朗读仅手动点击触发） ----
+
+    @staticmethod
+    def _clamp_audio_float(value: object, default: float, low: float, high: float) -> float:
+        try:
+            number = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return default
+        if number != number:  # NaN
+            return default
+        return max(low, min(high, number))
+
+    def _audio_float(self, key: str, default: float, low: float, high: float) -> float:
+        return self._clamp_audio_float(self._get("audio", key, str(default)), default, low, high)
+
+    @property
+    def sound_enabled(self) -> bool:
+        return self._get("audio", "sound_enabled", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def sfx_volume(self) -> float:
+        return self._audio_float("sfx_volume", 0.7, 0.0, 1.0)
+
+    @property
+    def speech_rate(self) -> float:
+        return self._audio_float("speech_rate", 1.0, 0.6, 1.6)
+
+    @property
+    def speech_voice(self) -> str:
+        return self._get("audio", "speech_voice", "").strip()
+
+    def set_audio_config(
+        self,
+        *,
+        sound_enabled: Optional[bool] = None,
+        sfx_volume: Optional[float] = None,
+        speech_rate: Optional[float] = None,
+        speech_voice: Optional[str] = None,
+    ) -> None:
+        if sound_enabled is not None:
+            self._set("audio", "sound_enabled", "true" if sound_enabled else "false")
+        if sfx_volume is not None:
+            clamped = self._clamp_audio_float(sfx_volume, self.sfx_volume, 0.0, 1.0)
+            self._set("audio", "sfx_volume", f"{clamped:.2f}")
+        if speech_rate is not None:
+            clamped = self._clamp_audio_float(speech_rate, self.speech_rate, 0.6, 1.6)
+            self._set("audio", "speech_rate", f"{clamped:.2f}")
+        if speech_voice is not None:
+            self._set("audio", "speech_voice", speech_voice.strip())
         self.save()

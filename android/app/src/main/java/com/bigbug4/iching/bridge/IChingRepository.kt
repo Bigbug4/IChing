@@ -21,6 +21,8 @@ import com.bigbug4.iching.model.QuizKind
 import com.bigbug4.iching.model.QuizQuestion
 import com.bigbug4.iching.model.ReadingDto
 import com.bigbug4.iching.model.SettingsInfo
+import com.bigbug4.iching.model.SpeechScript
+import com.bigbug4.iching.model.parseSpeechScript
 import com.bigbug4.iching.model.parseExport
 import com.bigbug4.iching.model.parseHistoryList
 import com.bigbug4.iching.model.parseLearningAnswer
@@ -34,9 +36,9 @@ import com.bigbug4.iching.model.parseLearningStats
 import com.bigbug4.iching.model.parseOnlineOutcome
 import com.bigbug4.iching.model.parseQuizBatch
 import com.bigbug4.iching.model.parseQuizQuestion
-import org.json.JSONArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -147,6 +149,9 @@ object IChingRepository {
         onlineEndpoint: String? = null,
         onlineModel: String? = null,
         onlineTotalTimeout: Double? = null,
+        soundEnabled: Boolean? = null,
+        sfxVolume: Double? = null,
+        speechRate: Double? = null,
     ): SettingsInfo {
         val payload = JSONObject()
         defaultMethod?.let { payload.put("default_method", it) }
@@ -156,8 +161,34 @@ object IChingRepository {
         onlineEndpoint?.let { payload.put("online_endpoint", it) }
         onlineModel?.let { payload.put("online_model", it) }
         onlineTotalTimeout?.let { payload.put("online_total_timeout", it) }
+        soundEnabled?.let { payload.put("sound_enabled", it) }
+        sfxVolume?.let { payload.put("sfx_volume", it) }
+        speechRate?.let { payload.put("speech_rate", it) }
         return parseSettings(rawCall(context, "settings_set", payload))
     }
+
+    // --------------------------------------------------------------------- //
+    // 音频朗读稿（只读文本；播放由 AudioManager 负责）
+    // --------------------------------------------------------------------- //
+
+    suspend fun speechReading(
+        context: Context,
+        reading: JSONObject,
+        category: String? = null,
+    ): SpeechScript {
+        val payload = JSONObject().put("reading", reading)
+        category?.let { payload.put("category", it) }
+        return parseSpeechScript(rawCall(context, "speech_reading", payload))
+    }
+
+    suspend fun speechLearningDetail(context: Context, key: String): SpeechScript =
+        parseSpeechScript(rawCall(context, "speech_learning_detail", JSONObject().put("key", key)))
+
+    suspend fun speechBasics(context: Context): SpeechScript =
+        parseSpeechScript(rawCall(context, "speech_basics"))
+
+    suspend fun speechPreview(context: Context): SpeechScript =
+        parseSpeechScript(rawCall(context, "speech_preview"))
 
     suspend fun acceptDisclaimer(context: Context): SettingsInfo {
         return parseSettings(rawCall(context, "accept_disclaimer"))
