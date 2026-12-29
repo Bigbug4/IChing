@@ -180,6 +180,45 @@ def _png_rgba(width: int, height: int, pixels: Sequence[tuple[int, int, int, int
     )
 
 
+def _store_rgb_png(master: Sequence[tuple[int, int, int, int]]) -> bytes:
+    """生成应用商店要求的不透明直角 512×512 RGB PNG。
+
+    图案与安装包图标同源，仅把圆角印章外的透明角补齐为同一朱砂渐变底色，
+    因此既与安装包一致，又满足「直角、不得切圆角、不可透明底」的上架规范。
+    """
+    raw = bytearray()
+    for row in range(MASTER):
+        y = (row + 0.5) / MASTER * 2 - 1
+        raw.append(0)  # filter None
+        for col in range(MASTER):
+            x = (col + 0.5) / MASTER * 2 - 1
+            r, g, b, a = master[row * MASTER + col]
+            grad = (x + y + 2.0) / 4.0
+            bg = _mix(VERMILION_TOP, VERMILION_BOTTOM, grad)
+            if a == 0:
+                raw.extend(bg)
+            elif a == 255:
+                raw.extend((r, g, b))
+            else:
+                t = a / 255.0
+                raw.extend((
+                    round(r * t + bg[0] * (1 - t)),
+                    round(g * t + bg[1] * (1 - t)),
+                    round(b * t + bg[2] * (1 - t)),
+                ))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", MASTER, MASTER, 8, 2, 0, 0, 0)  # 8-bit RGB, 无 alpha
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+        + chunk(b"IEND", b"")
+    )
+
+
 def _build_ico(entries: Sequence[tuple[int, bytes]]) -> bytes:
     count = len(entries)
     header = struct.pack("<HHH", 0, 1, count)
@@ -194,7 +233,8 @@ def _build_ico(entries: Sequence[tuple[int, bytes]]) -> bytes:
     return header + bytes(dir_entries) + bytes(blobs)
 
 
-def generate(ico_path: Path = ICO_PATH, preview_path: Path | None = PREVIEW_PNG) -> Path:
+def generate(ico_path: Path = ICO_PATH, preview_path: Path | None = PREVIEW_PNG,
+             store_png: Path | None = None) -> Path:
     master = _render_master()
     entries: list[tuple[int, bytes]] = []
     for size in SIZES:
@@ -205,9 +245,19 @@ def generate(ico_path: Path = ICO_PATH, preview_path: Path | None = PREVIEW_PNG)
             preview_path.write_bytes(entries[-1][1])
     ico_path.parent.mkdir(parents=True, exist_ok=True)
     ico_path.write_bytes(_build_ico(entries))
+    if store_png is not None:
+        store_png.parent.mkdir(parents=True, exist_ok=True)
+        store_png.write_bytes(_store_rgb_png(master))
     return ico_path
 
 
 if __name__ == "__main__":
-    out = generate()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="生成原创应用图标（ICO 与商店 512 PNG）")
+    parser.add_argument("--store-png", type=Path, default=None, help="额外输出 512×512 不透明直角 PNG 的路径")
+    args = parser.parse_args()
+    out = generate(store_png=args.store_png)
     print(f"[OK] 生成图标: {out} ({out.stat().st_size} bytes)")
+    if args.store_png:
+        print(f"[OK] 商店图标: {args.store_png} ({args.store_png.stat().st_size} bytes)")

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IChing 易学助手 · 隐私政策</title>
+  <style>
+    body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; line-height: 1.8; color: #243b3e; background: #f6f2e9; margin: 0; padding: 24px 16px; }
+    main { max-width: 760px; margin: 0 auto; background: #ffffff; padding: 32px 36px; border-radius: 8px; }
+    h1 { font-size: 24px; color: #96432b; margin: 0 0 8px; }
+    h2 { font-size: 17px; color: #243b3e; margin: 26px 0 8px; }
+    p, li { font-size: 15px; }
+    .meta { color: #6b6b6b; font-size: 13px; margin-bottom: 20px; }
+    ul { padding-left: 22px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>IChing 易学助手 · 隐私政策</h1>
+  <p class="meta">版本：v0.5.0　｜　适用平台：Android 版（包名 com.bigbug4.iching）　｜　更新日期：2026 年 12 月 29 日</p>
+
+  <p>IChing 易学助手是一款《易经》文化学习与卦象推演工具，所有推演结果仅作文化学习与自我反思参考，不构成任何决策建议。我们坚持「默认离线、最小权限、数据留在本机」的原则。本政策说明本应用如何处理信息，请在使用前阅读。</p>
+
+  <h2>一、我们收集哪些信息</h2>
+  <p><strong>默认不收集任何个人信息。</strong>本应用无需注册或登录，不索取姓名、手机号、电子邮箱、通讯录、短信、位置、相机、麦克风或相册权限，也不采集设备唯一标识符、广告标识符或使用行为统计。</p>
+  <p>您在使用中主动输入或产生的内容包括：关注问题（可选，最多 200 字）、推演历史与收藏、学习书签与笔记、练习答题进度、音效与语速等偏好设置。这些内容全部保存在您设备的应用私有存储空间内，不会自动上传。</p>
+
+  <h2>二、本地数据管理与删除</h2>
+  <ul>
+    <li>推演历史、收藏与偏好设置保存在应用私有配置文件与本地数据库中；学习数据独立保存于本地学习数据库。</li>
+    <li>您可在「设置」页中管理或清空历史、收藏与学习数据；卸载应用时，上述本机数据将随应用一并删除。</li>
+    <li>应用默认禁用自动备份（allowBackup=false），不向云端同步您的数据。</li>
+  </ul>
+
+  <h2>三、网络访问与可选在线增强</h2>
+  <p>应用声明了 android.permission.INTERNET（普通权限，拥有完全的网络访问权限），仅用于您<strong>主动开启</strong>的「在线增强」功能：</p>
+  <ul>
+    <li>在线增强<strong>默认关闭</strong>。只有当您自行填写服务端点、模型名称与 API 密钥并手动开启开关后，应用才会在您点击「在线增强」时，将您填写的关注问题与本卦取用文本发送至<strong>您自己配置的服务端点</strong>。</li>
+    <li>应用不内置任何自研或第三方远程服务器地址，不向开发者服务器上传内容，不含广告、统计、推送或崩溃上报 SDK。</li>
+    <li>API 密钥使用 Android Keystore 提供的 AES/GCM 加密保存在本机，配置文件仅保存密钥引用；您可随时通过「清除密钥」删除。</li>
+    <li>关闭在线增强或未保存密钥时，应用主流程完全离线运行，不发起任何网络请求。</li>
+  </ul>
+
+  <h2>四、系统语音朗读说明</h2>
+  <p>文本朗读由您设备上的系统文字转语音（TTS）引擎完成，朗读稿在本机生成，应用不向任何服务端上传朗读文本。需要提示的是：个别系统语音引擎在联网状态下可能自行使用云端语音合成服务，这属于设备系统引擎的行为，具体处理方式请以该引擎的隐私政策为准。如需确保语音合成也完全在本地进行，可在系统「文字转语音」设置中下载并选用离线中文语音包。</p>
+
+  <h2>五、权限说明</h2>
+  <ul>
+    <li>android.permission.INTERNET：仅用于上述由用户主动开启并配置的在线增强请求。</li>
+    <li>本应用不申请存储、相机、麦克风、定位、通讯录、电话、短信或设备管理器等权限，也不申请任何危险权限。</li>
+  </ul>
+
+  <h2>六、第三方组件</h2>
+  <p>Android 版通过 Chaquopy 在设备本地运行 Python 核心引擎与内容包，不连接外部服务；界面与音频使用 Android 系统提供的标准组件与系统语音引擎。应用不含第三方广告或数据分析 SDK。</p>
+
+  <h2>七、儿童个人信息</h2>
+  <p>本应用面向一般文化学习用户，不面向未满 14 周岁的儿童，也不会有意收集儿童个人信息。</p>
+
+  <h2>八、政策更新与联系方式</h2>
+  <p>若本应用功能或数据处理方式发生变化，我们将同步更新本政策并标注更新日期。如您对隐私条款有任何疑问、意见或投诉，请通过项目公开仓库的 Issues 页面与我们联系：https://github.com/Bigbug4/IChing/issues</p>
+</main>
+</body>
+</html>
